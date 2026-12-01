@@ -47,3 +47,6 @@ Centang `[x]` setelah selesai dan teruji. Jangan loncat milestone.
 - [x] Jalankan `Simulasi` ribuan kali: jalur sempurna 53 menit, slack ~7 menit; sesuaikan angka di `data/config.js` jika distribusi ending timpang (mis. hampir semua `telat`).
 - [x] Aksesibilitas dasar: kontras, ukuran target sentuh >= 44px, navigasi keyboard.
 - [x] Uji di layar HP sungguhan dan peramban berbeda.
+
+## M10 — Poles animasi UI
+- [x] Haluskan transisi layar, respons tombol, HUD, progres cas, dialog, toast, dan penanda rute. Hormati preferensi kurangi animasi.

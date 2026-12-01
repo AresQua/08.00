@@ -33,7 +33,8 @@
         <text x="45" y="150" text-anchor="middle">Rumah</text>
         <text x="291" y="42" text-anchor="middle">Dome</text>
         <circle r="9" fill="#185fbc" stroke="white" stroke-width="3">
-          <animateMotion begin="indefinite" dur="0.8s" fill="freeze">
+          <animateMotion begin="indefinite" dur="0.8s" fill="freeze"
+            calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines="0.4 0 0.25 1">
             <mpath href="#rute-perjalanan"/>
           </animateMotion>
         </circle>

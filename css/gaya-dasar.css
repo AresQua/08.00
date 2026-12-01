@@ -58,3 +58,62 @@ button {
   min-inline-size: 44px;
   min-block-size: 44px;
 }
+
+:root {
+  --gerak-cepat: 150ms;
+  --gerak-panel: 320ms;
+  --gerak-keluar: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button:enabled {
+    transition: transform var(--gerak-cepat) var(--gerak-keluar),
+      filter var(--gerak-cepat) ease;
+  }
+
+  button:enabled:active {
+    transform: translateY(1px) scale(0.98);
+    filter: brightness(0.94);
+  }
+
+  .layar-ending > * {
+    animation: ui-masuk var(--gerak-panel) var(--gerak-keluar) both;
+  }
+
+  .layar-ending > :is(.ending-detail, .ending-saran, .ending-tindakan) {
+    animation-delay: 50ms;
+  }
+
+  .laci-tas[open] {
+    animation: ui-laci-masuk var(--gerak-panel) var(--gerak-keluar) both;
+  }
+
+  .laci-tas[open]::backdrop {
+    animation: ui-latar-masuk 200ms ease-out both;
+  }
+
+  .toast:not(:empty) {
+    animation: ui-toast 6500ms both;
+  }
+}
+
+@keyframes ui-masuk {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes ui-laci-masuk {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes ui-latar-masuk {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ui-toast {
+  0% { opacity: 0; transform: translateY(8px); }
+  4%, 96% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(5px); }
+}

@@ -10,7 +10,7 @@
   padding: 64px var(--jarak) 36px;
   text-align: center;
   background: linear-gradient(165deg, #ffe8d6, #e1f1ee 75%);
-  animation: perjalanan-masuk 330ms ease-out both;
+  animation: perjalanan-masuk var(--gerak-panel) var(--gerak-keluar) both;
 }
 
 .perjalanan-ringkasan h1,
@@ -36,7 +36,7 @@
 }
 
 .perjalanan-isi:not([hidden]) {
-  animation: perjalanan-masuk 260ms ease-out both;
+  animation: perjalanan-masuk var(--gerak-panel) var(--gerak-keluar) both;
 }
 
 @keyframes perjalanan-masuk {

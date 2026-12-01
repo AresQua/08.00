@@ -125,6 +125,12 @@ Chrome headless lewat `file://` lulus tanpa error console, termasuk saat akses p
 - Uji Chrome dan Edge headless lewat `file://` lulus tanpa error console game. Uji mencakup bingkai berlebar 390 px, fokus, kontras tombol utama, ukuran target minimal 44×44, alur tiga fase, dan dialog koleksi.
 - Pemilik mengonfirmasi uji HP fisik selesai. Model perangkat dan peramban tidak disebutkan.
 
+## Uji M10
+
+Buka `index.html?seed=8`, pilih **Buka Rutinitas**, colok powerbank, lalu mandi. Periksa perubahan HUD dan cincin cas. Baca email untuk melihat toast, buka Tas atau Koleksi Ending, lalu lanjutkan ke Dome dan ending. Ulangi dengan preferensi kurangi animasi aktif.
+
+Kedua mode lulus di Chrome headless lewat `file://` tanpa error console. Jalur seed 8 tetap menghasilkan `sempurna` pukul 07:53. Pengujian animasi pada HP fisik belum dilakukan.
+
 ## Masalah terbuka
 
 - Koleksi berbasis penyimpanan browser. Jika akses ditolak, koleksi hanya tersedia selama halaman terbuka.

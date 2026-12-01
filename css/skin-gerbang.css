@@ -11,7 +11,7 @@
 .gerbang-ringkasan,
 .gerbang-isi {
   padding: var(--jarak);
-  animation: gerbang-masuk 280ms ease-out both;
+  animation: gerbang-masuk var(--gerak-panel) var(--gerak-keluar) both;
 }
 
 .gerbang-ringkasan {

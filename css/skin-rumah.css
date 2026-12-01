@@ -211,3 +211,24 @@
     animation: none;
   }
 }
+
+@property --isi {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rumah-kunci:not([hidden]) .rumah-notif,
+  .rumah-rutinitas:not([hidden]) :is(.rumah-header, .rumah-persiapan, .rumah-daftar) {
+    animation: ui-masuk var(--gerak-panel) var(--gerak-keluar) both;
+  }
+
+  .rumah-rutinitas:not([hidden]) .rumah-persiapan { animation-delay: 35ms; }
+
+  .rumah-rutinitas:not([hidden]) .rumah-daftar { animation-delay: 60ms; }
+
+  .rumah-cincin {
+    transition: --isi 420ms var(--gerak-keluar);
+  }
+}

@@ -125,19 +125,28 @@
   }
 
 
+  function perbaruiAngka(node, teks) {
+    if (node.textContent === teks) return;
+    const pernahDiisi = node.textContent !== "";
+    node.textContent = teks;
+    if (!pernahDiisi || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const animasi of node.getAnimations()) animasi.cancel();
+    node.animate([{ opacity: 0.55 }, { opacity: 1 }], { duration: 230, easing: "ease-out" });
+  }
+
   function renderStatus(state) {
-    jam.textContent = formatJam(state.menit);
+    perbaruiAngka(jam, formatJam(state.menit));
     jam.dateTime = jam.textContent;
     sinyal.textContent = state.hpBaterai === 0 ? "HP mati" : "Sinyal";
-    baterai.textContent = "Baterai " + state.hpBaterai + "%";
+    perbaruiAngka(baterai, "Baterai " + state.hpBaterai + "%");
     const selisih = config.menitKonser - state.menit;
     const mulai = formatJam(config.menitKonser);
-    sisa.textContent = selisih >= 0
+    perbaruiAngka(sisa, selisih >= 0
       ? selisih + " menit menuju " + mulai
-      : -selisih + " menit sejak " + mulai;
+      : -selisih + " menit sejak " + mulai);
 
     for (const [id, nilai] of Object.entries(state.meter)) {
-      meter[id].textContent = nilaiMeter(id, nilai);
+      perbaruiAngka(meter[id], nilaiMeter(id, nilai));
     }
 
     renderBarang(isiTas, state);
@@ -173,7 +182,10 @@
       render(hasil.state);
     }
     clearTimeout(timerToast);
-    toast.replaceChildren(...pesan.map((teks) => elemen("p", teks)));
+    toast.replaceChildren();
+    if (!pesan.length) return;
+    void toast.offsetWidth;
+    toast.append(...pesan.map((teks) => elemen("p", teks)));
     timerToast = setTimeout(() => toast.replaceChildren(), 6500);
   }
 
