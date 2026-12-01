@@ -37,6 +37,11 @@ body {
 
 .area-skin {
   overflow: auto;
+  scrollbar-width: none;
+}
+
+.area-skin::-webkit-scrollbar {
+  display: none;
 }
 
 @media (min-width: 430px) and (min-height: 880px) {
