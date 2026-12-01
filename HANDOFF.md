@@ -143,6 +143,10 @@ Chrome headless lewat `file://` lulus dalam mode normal dan kurangi animasi. Ked
 
 Buka `index.html?seed=10`, kemas tas dengan rapi, berangkat, dan pilih ojol. Di Gerbang, antre reguler, periksa tas, lalu pakai powerbank. Coba buka tiket online dua kali. Percobaan pertama tetap nol batang dan percobaan kedua mengisi satu batang. Tiket offline tidak mengubah indikator. Alur lulus di Chrome headless tanpa error console.
 
+## Uji hint durasi
+
+Buka Rutinitas. Kartu aksi awalnya menyembunyikan durasi. Tekan **Hint durasi** dan tunggu 10 detik. Durasi hilang dan tombol menjadi **Hint habis**. Di Perjalanan dan Gerbang, jatah baru tersedia saat kartu aksi ditampilkan. Harga tidak ikut disembunyikan. Main ulang mengembalikan jatah semua fase. Langkah ini lulus di Chrome headless lewat file lokal.
+
 ## Masalah terbuka
 
 - Koleksi berbasis penyimpanan browser. Jika akses ditolak, koleksi hanya tersedia selama halaman terbuka.

@@ -325,3 +325,26 @@
   background: currentColor;
   transform: rotate(-35deg);
 }
+
+.durasi-aksi {
+  display: none;
+}
+
+.hint-durasi-aktif .durasi-aksi {
+  display: block;
+}
+
+.hud-tindakan {
+  flex-wrap: wrap;
+}
+
+.tombol-hint:disabled {
+  background: #e3dfdb;
+  color: #565a70;
+  cursor: default;
+}
+
+#app:not(:has(.area-skin .durasi-aksi)) .tombol-hint,
+#app:has(.area-skin [hidden] .durasi-aksi) .tombol-hint {
+  display: none;
+}

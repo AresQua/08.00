@@ -142,7 +142,7 @@
         const gambar = elemen("span", "perjalanan-ikon");
         gambar.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ikon[aksi.ikon] ?? "") + '</svg>';
         tombol.prepend(gambar);
-        const rincian = kartu.querySelector(".rincian-aksi");
+        const rincian = kartu.querySelector(".durasi-aksi");
         rincian.textContent = "Estimasi " + rincian.textContent;
       }
       (utama ? moda : mampir).append(kartu);

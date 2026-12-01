@@ -8,7 +8,8 @@
   };
   const skins = Object.create(null);
   let area, jam, sinyal, baterai, sisa, meter, tas, isiTas, toast;
-  let skinAktif, faseAktif, timerToast;
+  let skinAktif, faseAktif, timerToast, tombolHint, timerHint;
+  const hintTerpakai = new Set();
 
   function elemen(tag, teks, kelas) {
     const node = document.createElement(tag);
@@ -29,7 +30,7 @@
     tombol.type = "button";
     tombol.disabled = !tersedia;
     tombol.addEventListener("click", () => onAksi(aksi.id));
-    const rincian = [aksi.durasi + " menit"];
+    const rincian = [];
     const labelEfek = { hpBaterai: "Baterai" };
 
     for (const kunci of aksi.efekTerlihat ?? []) {
@@ -42,7 +43,8 @@
       rincian.push(label + " " + tanda + angka + satuan);
     }
 
-    kartu.append(tombol, elemen("p", rincian.join(" · "), "rincian-aksi"));
+    kartu.append(tombol, elemen("p", aksi.durasi + " menit", "rincian-aksi durasi-aksi"));
+    if (rincian.length) kartu.append(elemen("p", rincian.join(" · "), "rincian-aksi"));
     if (aksi.deskripsi) kartu.append(elemen("p", aksi.deskripsi));
     if (aksi.petunjuk) kartu.append(elemen("p", aksi.petunjuk, "petunjuk-aksi"));
     if (!tersedia) kartu.append(elemen("p", alasan, "alasan-aksi"));
@@ -174,11 +176,38 @@
     renderBarang(isiTas, state);
   }
 
+  function sembunyikanHint() {
+    clearTimeout(timerHint);
+    area.classList.remove("hint-durasi-aktif");
+  }
+
+  function renderHint(state) {
+    const aktif = area.classList.contains("hint-durasi-aktif");
+    const terpakai = hintTerpakai.has(state.fase);
+    tombolHint.hidden = Boolean(state.akhir);
+    tombolHint.disabled = terpakai || Boolean(state.akhir);
+    tombolHint.textContent = aktif ? "Hint aktif" : terpakai ? "Hint habis" : "Hint durasi";
+  }
+
+  function bukaHint() {
+    const state = Engine.state();
+    if (state.akhir || hintTerpakai.has(state.fase)) return;
+    if (!area.querySelector(".tombol-aksi")?.getClientRects().length) return;
+    hintTerpakai.add(state.fase);
+    area.classList.add("hint-durasi-aktif");
+    renderHint(state);
+    timerHint = setTimeout(() => {
+      sembunyikanHint();
+      renderHint(Engine.state());
+    }, 10000);
+  }
+
   function render(state) {
     renderStatus(state);
     const fase = GAME.fase[state.fase];
     const skin = state.akhir ? undefined : skins[fase.skin];
     if (faseAktif !== fase.id || skinAktif !== skin) {
+      sembunyikanHint();
       skinAktif?.unmount();
       area.replaceChildren();
       area.scrollTop = 0;
@@ -187,6 +216,7 @@
       skinAktif?.mount(area, { onAksi });
     }
 
+    renderHint(state);
     if (state.akhir) {
       renderEnding(state);
     } else if (skinAktif) {
@@ -276,6 +306,8 @@
   }
 
   function mulaiPermainan(seed) {
+    hintTerpakai.clear();
+    sembunyikanHint();
     const state = Engine.baru(seed);
     GAME.Penyimpanan.rekam(state);
     render(state);
@@ -290,6 +322,8 @@
     isiTas = root.querySelector(".isi-tas");
     toast = root.querySelector(".toast");
     tas = root.querySelector(".laci-tas");
+    tombolHint = root.querySelector(".tombol-hint");
+    tombolHint.addEventListener("click", bukaHint);
     const tombolTas = root.querySelector(".tombol-tas");
     tombolTas.addEventListener("click", () => tas.showModal());
     tas.addEventListener("close", () => tombolTas.focus());
