@@ -118,7 +118,6 @@
 
   function renderAksi(state, tampilan) {
     const fokus = daftar.contains(document.activeElement) ? document.activeElement?.dataset.aksi : undefined;
-    let tombolBerikutnya;
     daftar.replaceChildren();
     for (const [id, label] of Object.entries(grup)) {
       const bagian = elemen("section", "rumah-grup");
@@ -127,19 +126,12 @@
         const kartu = GAME.UI.kartuAksi(entri, onAksi);
         const tombolAksi = kartu.querySelector(".tombol-aksi");
         tombolAksi.dataset.aksi = entri.aksi.id;
-        if (entri.aksi.id === fokus) tombolBerikutnya = tombolAksi;
         if (state.selesai.includes(entri.aksi.id)) kartu.classList.add("aksi-selesai");
         bagian.append(kartu);
       }
       daftar.append(bagian);
     }
-    if (fokus) {
-      const aktif = [...daftar.querySelectorAll(".tombol-aksi")];
-      const indeks = Math.max(aktif.indexOf(tombolBerikutnya), 0);
-      const berikut = [...aktif.slice(indeks), ...aktif.slice(0, indeks)]
-        .find((node) => !node.disabled);
-      (berikut ?? kembali).focus({ preventScroll: true });
-    }
+    GAME.UI.pulihkanFokus(daftar, fokus, kembali);
   }
 
   GAME.Skin.daftar("rumah", {

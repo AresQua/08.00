@@ -132,11 +132,7 @@
       (utama ? moda : mampir).append(kartu);
     }
 
-    if (fokus) {
-      const berikut = [...isi.querySelectorAll("button:enabled")].find((tombol) => tombol.dataset.aksi === fokus)
-        ?? isi.querySelector(".perjalanan-moda button:enabled") ?? judul;
-      berikut.focus({ preventScroll: true });
-    }
+    GAME.UI.pulihkanFokus(isi, fokus, judul);
   }
 
   function unmount() {

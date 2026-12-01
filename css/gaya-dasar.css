@@ -46,3 +46,15 @@ body {
     box-shadow: 0 16px 48px #25284224;
   }
 }
+
+button:focus-visible,
+.area-skin [tabindex="-1"]:focus-visible {
+  outline: 2px solid #101725;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 6px #fff;
+}
+
+button {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}

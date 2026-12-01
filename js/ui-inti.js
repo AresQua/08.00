@@ -49,6 +49,14 @@
     return kartu;
   }
 
+  function pulihkanFokus(wadah, id, cadangan) {
+    if (!id) return;
+    const tombol = [...wadah.querySelectorAll("button[data-aksi]")];
+    const indeks = Math.max(tombol.findIndex((node) => node.dataset.aksi === id), 0);
+    const aktif = [...tombol.slice(indeks), ...tombol.slice(0, indeks)].find((node) => !node.disabled);
+    (aktif ?? cadangan).focus();
+  }
+
   function nilaiMeter(id, nilai) {
     return id === "uang" ? rupiah.format(nilai) : nilai + "/" + config.meter[id].maks;
   }
@@ -225,5 +233,5 @@
       skins[id] = skin;
     }
   };
-  GAME.UI = { mulai, kartuAksi, formatJam, labelStatus };
+  GAME.UI = { mulai, kartuAksi, formatJam, labelStatus, pulihkanFokus };
 })();

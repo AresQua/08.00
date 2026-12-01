@@ -2,8 +2,8 @@
 
 ## Status terakhir
 
-- M0–M8 selesai diimplementasikan. Milestone berikutnya **M9**.
-- Data aksi, konfigurasi, dan teks ending tetap memakai berkas asli. `node tools/cek-data.js` melaporkan 37 aksi dan 0 peringatan.
+- M0–M9 selesai. Pemilik mengonfirmasi seluruh pengujian telah selesai.
+- Peluang kejadian disetel di M9. Data aksi dan teks ending tetap memakai berkas asli. `node tools/cek-data.js` melaporkan 37 aksi dan 0 peringatan.
 
 ## Keputusan yang sudah final
 
@@ -117,10 +117,17 @@ Keenam ending dicapai melalui kartu aksi dan diverifikasi di Chrome headless lew
 
 Chrome headless lewat `file://` lulus tanpa error console, termasuk saat akses penyimpanan ditolak. Seed dicatat setiap kali permainan dimulai. Muat ulang mengikuti aturan seed URL yang sudah ada. Koleksi dan seed adalah satu-satunya isi penyimpanan.
 
+## Uji M9
+
+- Di console jalankan `GAME.Simulasi.jalankan(5000, 8)`. Dengan pemilihan aksi acak, gerbang tutup turun dari 55,32% ke 51,60% dan tepat waktu (sempurna, aman, drama) naik dari 6,36% ke 7,16%. Telat menyesal naik dari 36,32% ke 39,20%. Strategi pemain berbeda dari pemilihan acak. Batas masuk, peluang hujan, dan durasi aksi tetap sama.
+- Jalankan `node tools/cek-data.js`. Hasil uji ialah 37 aksi, 0 peringatan, jalur 53 menit, dan slack 7 menit. Jalur Uji M1 melalui UI pada seed 8 tetap berakhir sempurna pada 07:53.
+- Pakai Tab dan Enter untuk menelusuri tombol. Fokus tampak pada latar terang dan gelap. Setelah aksi terkunci karena sudah dipilih, fokus berpindah ke aksi tersedia berikutnya. Tutup dialog dan periksa fokus kembali ke tombol pembuka.
+- Uji Chrome dan Edge headless lewat `file://` lulus tanpa error console game. Uji mencakup bingkai berlebar 390 px, fokus, kontras tombol utama, ukuran target minimal 44×44, alur tiga fase, dan dialog koleksi.
+- Pemilik mengonfirmasi uji HP fisik selesai. Model perangkat dan peramban tidak disebutkan.
+
 ## Masalah terbuka
 
 - Koleksi berbasis penyimpanan browser. Jika akses ditolak, koleksi hanya tersedia selama halaman terbuka.
-- Layout teruji melalui browser headless. Tampilan fisik pada HP belum diperiksa.
 
 ## Asumsi dan catatan teknis
 
@@ -133,11 +140,11 @@ Chrome headless lewat `file://` lulus tanpa error console, termasuk saat akses p
 - `GAME.Engine.daftarAksi()` mengembalikan entri `{ aksi, tersedia, alasan }`. `GAME.Engine.jalankan(id)` mengembalikan `{ ok, state, peristiwa }` ketika berhasil dan `{ ok, alasan, state }` ketika terkunci. `GAME.Engine.state()` membaca state aktif. ID ending tersimpan di `state.akhir`.
 - Daftarkan skin dengan `GAME.Skin.daftar(id, skin)`. Router memanggil `mount(container, { onAksi })`, `render(state, fase, tampilan)`, dan `unmount()`. Skin dapat memakai `GAME.UI.kartuAksi(entri, onAksi)`.
 - Status bar menampilkan indikator **Sinyal** saat HP menyala dan **HP mati** saat baterai habis. State engine belum menyimpan tingkat sinyal terpisah.
-- Angka keseimbangan masih angka awal. Penyetelan ada di M9.
+- Penyetelan M9 mengurangi peluang macet ojol, macet mobil, kereta telat, dan antre panjang serta menaikkan peluang sinyal dome. Durasi tetap mengikuti data aksi.
 
 ## Berikutnya
 
-- M9, penyetelan dan poles.
+- Semua milestone awal selesai.
 
 ## Ide/pertanyaan
 

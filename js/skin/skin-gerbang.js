@@ -132,10 +132,7 @@
         wadah.append(kartu);
       }
     }
-    if (fokus) {
-      const lama = layar.querySelector('[data-aksi="' + fokus + '"]:enabled');
-      (lama ?? layar.querySelector(".gerbang-isi h1")).focus({ preventScroll: true });
-    }
+    GAME.UI.pulihkanFokus(layar, fokus, layar.querySelector(".gerbang-isi h1"));
   }
 
   function unmount() {

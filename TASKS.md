@@ -44,6 +44,6 @@ Centang `[x]` setelah selesai dan teruji. Jangan loncat milestone.
 - [x] `js/penyimpanan.js` (try/catch) dan layar "Koleksi Ending" (ending belum ditemukan tampil sebagai siluet "???").
 
 ## M9 — Penyetelan dan poles
-- [ ] Jalankan `Simulasi` ribuan kali: jalur sempurna 53 menit, slack ~7 menit; sesuaikan angka di `data/config.js` jika distribusi ending timpang (mis. hampir semua `telat`).
-- [ ] Aksesibilitas dasar: kontras, ukuran target sentuh >= 44px, navigasi keyboard.
-- [ ] Uji di layar HP sungguhan dan peramban berbeda.
+- [x] Jalankan `Simulasi` ribuan kali: jalur sempurna 53 menit, slack ~7 menit; sesuaikan angka di `data/config.js` jika distribusi ending timpang (mis. hampir semua `telat`).
+- [x] Aksesibilitas dasar: kontras, ukuran target sentuh >= 44px, navigasi keyboard.
+- [x] Uji di layar HP sungguhan dan peramban berbeda.

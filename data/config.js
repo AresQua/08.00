@@ -20,11 +20,11 @@ GAME.config = {
   // Peluang 0..1. Hujan dilempar sekali di awal game.
   peluang: {
     hujan: 0.6,
-    macetOjol: 0.2,
-    macetMobil: 0.4,
-    keretaTelat: 0.25,
-    antreanPanjang: 0.3,
-    sinyalDome: 0.6,
+    macetOjol: 0.15,
+    macetMobil: 0.28,
+    keretaTelat: 0.18,
+    antreanPanjang: 0.22,
+    sinyalDome: 0.72,
     lightstickRusakKrl: 0.6,
     lupaBarangPackingAsal: 0.25
   },
