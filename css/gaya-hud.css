@@ -4,15 +4,149 @@
   background: var(--warna-panel);
 }
 
-.status-bar {
+.status-bar,
+.hud-atas,
+.isi-tas li {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 8px;
+}
+
+.status-bar {
   border-bottom: 1px solid var(--warna-garis);
   font-size: 0.875rem;
   font-weight: 600;
 }
 
 .hud {
-  min-height: 56px;
+  position: relative;
   border-top: 1px solid var(--warna-garis);
+}
+
+.sisa-waktu,
+.meter dd,
+.kartu-aksi p {
+  margin: 0;
+}
+
+.sisa-waktu {
+  font-weight: 700;
+}
+
+.meter {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+}
+
+.meter dt,
+.rincian-aksi,
+.petunjuk-aksi,
+.alasan-aksi {
+  color: #565a70;
+}
+
+.meter dd {
+  font-weight: 700;
+}
+
+.tombol-tas,
+.laci-tas button,
+.tombol-aksi {
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: #303657;
+  color: white;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.laci-tas {
+  width: min(calc(100% - 24px), var(--lebar-hp));
+  max-height: 80dvh;
+  margin: auto auto 12px;
+  padding: var(--jarak);
+  border: 1px solid var(--warna-garis);
+  border-radius: 16px;
+  color: var(--warna-teks);
+}
+
+.laci-tas::backdrop {
+  background: #25284280;
+}
+
+.laci-tas h2 {
+  margin: 0 0 8px;
+}
+
+.isi-tas {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+}
+
+.toast {
+  position: absolute;
+  inset: auto 8px 100%;
+  z-index: 1;
+  max-height: 30vh;
+  overflow: auto;
+  border-radius: 10px;
+  background: #303657;
+  color: white;
+  box-shadow: 0 4px 14px #25284230;
+}
+
+.toast:empty {
+  box-shadow: none;
+}
+
+.toast p {
+  margin: 0;
+  padding: 10px 12px;
+}
+
+.toast p + p {
+  border-top: 1px solid #ffffff40;
+}
+
+.judul-fase {
+  margin: var(--jarak);
+  font-size: 1.4rem;
+}
+
+.kartu-aksi {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--warna-garis);
+  border-radius: 12px;
+  background: var(--warna-panel);
+}
+
+.tombol-aksi {
+  width: 100%;
+  text-align: left;
+}
+
+.kartu-aksi.terkunci {
+  background: #f2efeb;
+}
+
+.tombol-aksi:disabled {
+  background: #e3dfdb;
+  color: #565a70;
+  cursor: default;
+}
+
+.rincian-aksi,
+.petunjuk-aksi,
+.alasan-aksi {
+  font-size: 0.875rem;
 }

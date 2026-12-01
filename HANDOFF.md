@@ -2,7 +2,7 @@
 
 ## Status terakhir
 
-- M0–M2 selesai diimplementasikan. Milestone berikutnya **M3**.
+- M0–M3 selesai diimplementasikan. Milestone berikutnya **M4**.
 - Data aksi, konfigurasi, dan teks ending tetap memakai berkas asli. `node tools/cek-data.js` melaporkan 37 aksi dan 0 peringatan.
 
 ## Keputusan yang sudah final
@@ -15,7 +15,7 @@
 
 ## Uji M0
 
-Klik dua kali `index.html`. Bingkai HP menampilkan pukul 07:00, baterai 12%, area skin, dan HUD kosong. Bingkai berukuran 390×844 pada layar yang cukup besar dan mengecil mengikuti viewport. Buka console untuk memeriksa error. Pemuatan skrip sesuai urutan HTML dan status awal teruji lewat Node VM dengan DOM tiruan. Chrome headless di lingkungan ini mengalami masalah proses GPU, jadi tampilan langsung dan console browser masih perlu dicek manual.
+Klik dua kali `index.html`. Bingkai HP menampilkan pukul 07:00, baterai 12%, area skin, dan HUD. Bingkai berukuran 390×844 pada layar yang cukup besar dan mengecil mengikuti viewport. Buka console untuk memeriksa error. Pada M3, Chrome headless berhasil memuat halaman lewat file lokal dan memeriksa status awal, CSS bingkai, dan console.
 
 ## Uji M1
 
@@ -58,20 +58,33 @@ Pemeriksa mencetak `OK` tanpa peringatan. Simulasi menampilkan jumlah dan persen
 
 Pemeriksa Node (`node tools/cek-data.js`) memakai pemeriksa yang sama dan tetap mencetak hitungan durasi jalur uji. Simulasi memilih secara merata dari aksi yang tersedia pada tiap giliran dan memakai seed berurutan untuk tiap permainan. Jika seed awal dihilangkan, simulasi memakai aturan seed URL yang sama dengan engine. Pemanggilan simulasi menyisakan permainan terakhir sebagai state aktif engine, jadi jalankan dari console sebelum memulai permainan yang ingin dipertahankan.
 
+## Uji M3
+
+1. Buka `index.html`. Periksa jam 07:00, baterai 12%, sisa 60 menit, dan tiga nilai meter.
+2. Buka **Tas**. Kartu identitas berstatus **Tersebar**. Tutup laci.
+3. Pilih **Mandi kilat**. Jam berubah ke 07:05, kerapian ke 7/10, dan **Mandi normal** terkunci. Kartu mandi menampilkan durasi tanpa angka efek kerapian.
+4. Pilih **Baca email panitia**. Teks aturan tas muncul sementara sebagai toast. Pilih **Simpan tiket offline (screenshot)** untuk melihat baterai turun ke 11%.
+5. Pilih **Kemas tas dengan rapi**. Kartu identitas di Tas berubah ke **Dibawa** dan aksi berangkat terbuka. Pilih **Kunci pintu dan berangkat**. Router melepas daftar Rumah dan menampilkan judul **Perjalanan** pada 07:14.
+
+Chrome headless lewat `file://` lulus tanpa error console. Uji juga memeriksa alasan aksi terkunci dan kartu ojol yang menampilkan durasi dan harga, dengan efek baterai disembunyikan.
+
 ## Masalah terbuka
 
-- Pemeriksaan visual langsung M0 masih terbuka. M2 diuji dengan memuat skrip HTML dan memeriksa keluaran console melalui Node VM.
+- Skin Rumah masih sementara. Fase yang belum memiliki skin terdaftar menampilkan judul fase.
+- Layout teruji melalui browser headless. Tampilan fisik pada HP belum diperiksa.
 
 ## Asumsi dan catatan teknis
 
 - Cas dimulai setelah aksi colok selesai. Packing membatalkan cas yang masih berjalan saat aksi packing dimulai, sesuai petunjuk tentang powerbank yang dicabut sebelum penuh.
 - Efek yang memaksa ending mendapat prioritas. Pada aksi masuk, kelengkapan tiket dan ID dievaluasi sebelum batas jam sesuai urutan ending di SPEC. Pada aksi lain, batas jam diperiksa sebelum fase berikutnya atau jalan buntu.
 - `GAME.Engine.daftarAksi()` mengembalikan entri `{ aksi, tersedia, alasan }`. `GAME.Engine.jalankan(id)` mengembalikan `{ ok, state, peristiwa }` ketika berhasil dan `{ ok, alasan, state }` ketika terkunci. `GAME.Engine.state()` membaca state aktif. ID ending tersimpan di `state.akhir`.
+- Daftarkan skin dengan `GAME.Skin.daftar(id, skin)`. Router memanggil `mount(container, { onAksi })`, `render(state, fase, tampilan)`, dan `unmount()`. Skin dapat memakai `GAME.UI.kartuAksi(entri, onAksi)`.
+- Status bar menampilkan indikator **Sinyal** saat HP menyala dan **HP mati** saat baterai habis. State engine belum menyimpan tingkat sinyal terpisah.
 - Angka keseimbangan masih angka awal. Penyetelan ada di M9.
 
 ## Berikutnya
 
-- M3, bingkai UI dan HUD.
+- M4, skin Rumah.
 
 ## Ide/pertanyaan
 

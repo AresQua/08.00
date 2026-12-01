@@ -20,8 +20,8 @@ Centang `[x]` setelah selesai dan teruji. Jangan loncat milestone.
 - **Selesai jika:** `Simulasi.periksaData()` mencetak "OK" tanpa peringatan.
 
 ## M3 — Bingkai UI + HUD
-- [ ] `js/ui-inti.js`: render status bar, HUD (sisa waktu, tiga meter), laci "Tas", sistem toast, antarmuka `Skin`, router skin per fase.
-- [ ] Kartu aksi generik (dipakai skin lewat fungsi bantu) mengikuti aturan SPEC 8.3.
+- [x] `js/ui-inti.js`: render status bar, HUD (sisa waktu, tiga meter), laci "Tas", sistem toast, antarmuka `Skin`, router skin per fase.
+- [x] Kartu aksi generik (dipakai skin lewat fungsi bantu) mengikuti aturan SPEC 8.3.
 - **Selesai jika:** skin darurat sementara bisa memainkan satu fase memakai kartu generik.
 
 ## M4 — Skin Rumah (Fase 1 bisa dimainkan penuh)

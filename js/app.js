@@ -1,1 +1,1 @@
-GAME.UI.tampilkanStatusAwal();
+GAME.UI.mulai(document.querySelector("#app"));

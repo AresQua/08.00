@@ -13,11 +13,26 @@
 <body>
   <main id="app" class="bingkai-hp" aria-label="Jam 8 Tepat">
     <header class="status-bar" aria-label="Status HP">
-      <time>—</time>
-      <span>Sinyal · Baterai</span>
+      <time></time>
+      <span class="sinyal"></span>
+      <span class="baterai"></span>
     </header>
     <section class="area-skin" aria-label="Area permainan"></section>
-    <footer class="hud" aria-label="Panel permainan"></footer>
+    <footer class="hud" aria-label="Panel permainan">
+      <div class="toast" role="status" aria-live="polite"></div>
+      <div class="hud-atas">
+        <p class="sisa-waktu"></p>
+        <button class="tombol-tas" type="button" aria-haspopup="dialog">Tas</button>
+      </div>
+      <dl class="meter"></dl>
+    </footer>
+    <dialog class="laci-tas" aria-labelledby="judul-tas">
+      <h2 id="judul-tas">Isi tas</h2>
+      <ul class="isi-tas"></ul>
+      <form method="dialog">
+        <button>Tutup</button>
+      </form>
+    </dialog>
   </main>
 
   <script src="data/config.js"></script>
