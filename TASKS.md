@@ -41,7 +41,7 @@ Centang `[x]` setelah selesai dan teruji. Jangan loncat milestone.
 - **Selesai jika:** keenam ending bisa dicapai dan tampil benar.
 
 ## M8 — Penyimpanan dan koleksi
-- [ ] `js/penyimpanan.js` (try/catch) dan layar "Koleksi Ending" (ending belum ditemukan tampil sebagai siluet "???").
+- [x] `js/penyimpanan.js` (try/catch) dan layar "Koleksi Ending" (ending belum ditemukan tampil sebagai siluet "???").
 
 ## M9 — Penyetelan dan poles
 - [ ] Jalankan `Simulasi` ribuan kali: jalur sempurna 53 menit, slack ~7 menit; sesuaikan angka di `data/config.js` jika distribusi ending timpang (mis. hampir semua `telat`).

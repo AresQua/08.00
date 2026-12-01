@@ -22,7 +22,10 @@
       <div class="toast" role="status" aria-live="polite"></div>
       <div class="hud-atas">
         <p class="sisa-waktu"></p>
-        <button class="tombol-tas" type="button" aria-haspopup="dialog">Tas</button>
+        <div class="hud-tindakan">
+          <button class="tombol-tas" type="button" aria-haspopup="dialog">Tas</button>
+          <button class="tombol-tas tombol-koleksi" type="button" aria-haspopup="dialog">Koleksi Ending</button>
+        </div>
       </div>
       <dl class="meter"></dl>
     </footer>
@@ -32,6 +35,11 @@
       <form method="dialog">
         <button>Tutup</button>
       </form>
+    </dialog>
+    <dialog class="laci-tas laci-koleksi" aria-labelledby="judul-koleksi">
+      <h2 id="judul-koleksi">Koleksi Ending</h2>
+      <ul class="daftar-koleksi"></ul>
+      <form method="dialog"><button>Tutup</button></form>
     </dialog>
   </main>
 

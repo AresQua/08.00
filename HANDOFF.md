@@ -2,7 +2,7 @@
 
 ## Status terakhir
 
-- M0–M7 selesai diimplementasikan. Milestone berikutnya **M8**.
+- M0–M8 selesai diimplementasikan. Milestone berikutnya **M9**.
 - Data aksi, konfigurasi, dan teks ending tetap memakai berkas asli. `node tools/cek-data.js` melaporkan 37 aksi dan 0 peringatan.
 
 ## Keputusan yang sudah final
@@ -108,9 +108,18 @@ Alur tiket offline dan online lulus di Chrome headless lewat `file://` tanpa err
 
 Keenam ending dicapai melalui kartu aksi dan diverifikasi di Chrome headless lewat `file://` tanpa error console. Perbandingan mencakup teks cerita, tambahan kondisional, jam, barang, meter, umpan balik, dan perilaku kedua tombol.
 
+## Uji M8
+
+1. Buka `index.html?seed=8` dengan profil browser baru dan pilih **Koleksi Ending**. Keenam slot awal menampilkan siluet dan **???**.
+2. Mainkan jalur Uji M1 melalui kartu aksi. Buka koleksi lagi. Judul **Tepat Waktu, Tepat Segalanya** terbuka dan lima slot lain masih tersembunyi.
+3. Muat ulang halaman. Koleksi tetap tersimpan dan permainan dimulai dari Rumah pukul 07:00.
+4. Setelah main ulang, periksa `GAME.Penyimpanan.baca().seedTerakhir` di console. Nilainya sama dengan `GAME.Engine.state().seed`.
+
+Chrome headless lewat `file://` lulus tanpa error console, termasuk saat akses penyimpanan ditolak. Seed dicatat setiap kali permainan dimulai. Muat ulang mengikuti aturan seed URL yang sudah ada. Koleksi dan seed adalah satu-satunya isi penyimpanan.
+
 ## Masalah terbuka
 
-- Penyimpanan dan koleksi ending dikerjakan di M8.
+- Koleksi berbasis penyimpanan browser. Jika akses ditolak, koleksi hanya tersedia selama halaman terbuka.
 - Layout teruji melalui browser headless. Tampilan fisik pada HP belum diperiksa.
 
 ## Asumsi dan catatan teknis
@@ -128,7 +137,7 @@ Keenam ending dicapai melalui kartu aksi dan diverifikasi di Chrome headless lew
 
 ## Berikutnya
 
-- M8, penyimpanan dan koleksi ending.
+- M9, penyetelan dan poles.
 
 ## Ide/pertanyaan
 

@@ -65,7 +65,7 @@
   function mainUlang(seed) {
     clearTimeout(timerToast);
     toast.replaceChildren();
-    render(Engine.baru(seed));
+    mulaiPermainan(seed);
     area.tabIndex = -1;
     area.focus({ preventScroll: true });
   }
@@ -160,10 +160,39 @@
   function onAksi(id) {
     const hasil = Engine.jalankan(id);
     const pesan = hasil.ok ? hasil.peristiwa.map(({ teks }) => teks).filter(Boolean) : [hasil.alasan];
-    if (hasil.ok) render(hasil.state);
+    if (hasil.ok) {
+      if (hasil.state.akhir) GAME.Penyimpanan.rekam(hasil.state);
+      render(hasil.state);
+    }
     clearTimeout(timerToast);
     toast.replaceChildren(...pesan.map((teks) => elemen("p", teks)));
     timerToast = setTimeout(() => toast.replaceChildren(), 6500);
+  }
+
+  function pasangKoleksi(root) {
+    const tombol = root.querySelector(".tombol-koleksi");
+    const dialog = root.querySelector(".laci-koleksi");
+    const daftar = dialog.querySelector("ul");
+    tombol.addEventListener("click", () => {
+      const ditemukan = new Set(GAME.Penyimpanan.baca().ending);
+      daftar.replaceChildren();
+      for (const { id, judul } of Object.values(GAME.ending)) {
+        const terbuka = ditemukan.has(id);
+        const baris = elemen("li", undefined, terbuka ? "koleksi-terbuka" : "koleksi-terkunci");
+        const siluet = elemen("span", undefined, "koleksi-siluet");
+        siluet.setAttribute("aria-hidden", "true");
+        baris.append(siluet, elemen("span", terbuka ? judul : "???"));
+        daftar.append(baris);
+      }
+      dialog.showModal();
+    });
+    dialog.addEventListener("close", () => tombol.focus());
+  }
+
+  function mulaiPermainan(seed) {
+    const state = Engine.baru(seed);
+    GAME.Penyimpanan.rekam(state);
+    render(state);
   }
 
   function mulai(root) {
@@ -187,7 +216,8 @@
       baris.append(elemen("dt", data.label), meter[id]);
       daftarMeter.append(baris);
     }
-    render(Engine.baru());
+    pasangKoleksi(root);
+    mulaiPermainan();
   }
 
   GAME.Skin = {
