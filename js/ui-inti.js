@@ -223,6 +223,53 @@
     }
   }
 
+  function ukurKartuAksi() {
+    const ukuran = new Map();
+    for (const tombol of area.querySelectorAll(".tombol-aksi[data-aksi]")) {
+      const kartu = tombol.closest(".kartu-aksi");
+      const kotak = kartu.getBoundingClientRect();
+      const warnaKartu = getComputedStyle(kartu);
+      const warnaTombol = getComputedStyle(tombol);
+      ukuran.set(tombol.dataset.aksi, {
+        atas: kotak.top,
+        tinggi: kotak.height,
+        latarKartu: warnaKartu.backgroundColor,
+        latarTombol: warnaTombol.backgroundColor,
+        teksTombol: warnaTombol.color,
+        terkunci: tombol.disabled
+      });
+    }
+    return ukuran;
+  }
+
+  function animasikanKartuAksi(sebelum) {
+    const waktu = { duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
+    for (const tombol of area.querySelectorAll(".tombol-aksi[data-aksi]")) {
+      const lama = sebelum.get(tombol.dataset.aksi);
+      if (!lama) continue;
+      const kartu = tombol.closest(".kartu-aksi");
+      const kotak = kartu.getBoundingClientRect();
+      const geser = lama.atas - kotak.top;
+      const tambahan = Math.max(0, kotak.height - lama.tinggi);
+      if (Math.abs(geser) > 1 || tambahan > 1) {
+        kartu.animate([
+          { transform: "translateY(" + geser + "px)", clipPath: "inset(0 0 " + tambahan + "px 0 round 12px)" },
+          { transform: "translateY(0)", clipPath: "inset(0 round 12px)" }
+        ], waktu);
+      }
+      if (lama.terkunci === tombol.disabled) continue;
+      kartu.animate([{ backgroundColor: lama.latarKartu }, { backgroundColor: getComputedStyle(kartu).backgroundColor }], waktu);
+      tombol.animate([
+        { backgroundColor: lama.latarTombol, color: lama.teksTombol },
+        { backgroundColor: getComputedStyle(tombol).backgroundColor, color: getComputedStyle(tombol).color }
+      ], waktu);
+      kartu.querySelector(".alasan-aksi")?.animate([
+        { opacity: 0, transform: "translateY(-4px)" },
+        { opacity: 1, transform: "translateY(0)" }
+      ], { ...waktu, delay: 45, fill: "backwards" });
+    }
+  }
+
   function onAksi(id) {
     const posisiGulir = area.scrollTop;
     const faseSebelum = faseAktif;
@@ -230,8 +277,12 @@
     const pesan = hasil.ok ? hasil.peristiwa.map(({ teks }) => teks).filter(Boolean) : [hasil.alasan];
     if (hasil.ok) {
       if (hasil.state.akhir) GAME.Penyimpanan.rekam(hasil.state);
+      const faseSama = !hasil.state.akhir && hasil.state.fase === faseSebelum;
+      const animasi = faseSama && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const kartuSebelum = animasi ? ukurKartuAksi() : null;
       render(hasil.state);
-      if (!hasil.state.akhir && faseAktif === faseSebelum) area.scrollTop = posisiGulir;
+      if (faseSama) area.scrollTop = posisiGulir;
+      if (kartuSebelum) animasikanKartuAksi(kartuSebelum);
     }
     clearTimeout(timerToast);
     toast.replaceChildren();
