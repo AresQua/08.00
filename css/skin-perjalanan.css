@@ -1,0 +1,171 @@
+.skin-perjalanan {
+  --warna-panel: #f8fffd;
+  --warna-garis: #cee1df;
+  min-height: 100%;
+  background: #e1f1ee;
+  color: #123e49;
+}
+
+.perjalanan-ringkasan {
+  padding: 64px var(--jarak) 36px;
+  text-align: center;
+  background: linear-gradient(165deg, #ffe8d6, #e1f1ee 75%);
+  animation: perjalanan-masuk 330ms ease-out both;
+}
+
+.perjalanan-ringkasan h1,
+.perjalanan-kepala h1 {
+  margin: 0;
+  font-size: 1.55rem;
+}
+
+.perjalanan-lanjut,
+.skin-perjalanan .tombol-aksi:enabled {
+  background: #075d60;
+  color: white;
+}
+
+.perjalanan-lanjut {
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 16px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.perjalanan-isi:not([hidden]) {
+  animation: perjalanan-masuk 260ms ease-out both;
+}
+
+@keyframes perjalanan-masuk {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.perjalanan-kepala {
+  padding: 14px var(--jarak) 8px;
+}
+
+.perjalanan-kepala p {
+  margin: 6px 0;
+  font-size: 0.875rem;
+}
+
+.perjalanan-banner {
+  border-left: 3px solid #1d817b;
+  border-radius: 4px;
+  padding: 6px 8px;
+  background: #f5fcfa;
+}
+
+.perjalanan-peta {
+  position: relative;
+  margin-inline: var(--jarak);
+  overflow: hidden;
+  border: 1px solid #b6d7d4;
+  border-radius: 14px;
+}
+
+.perjalanan-peta svg {
+  display: block;
+  width: 100%;
+}
+
+.perjalanan-peta text {
+  fill: #123e49;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.perjalanan-hujan {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(113deg, transparent 0 22px, #35798450 23px 24px, transparent 25px 37px);
+  background-size: 100px 80px;
+  animation: perjalanan-hujan 700ms linear infinite;
+}
+
+.sedang-hujan .perjalanan-hujan {
+  display: block;
+}
+
+@keyframes perjalanan-hujan {
+  to { background-position: 0 80px; }
+}
+
+.perjalanan-status {
+  margin: 4px var(--jarak);
+  font-weight: 700;
+}
+
+.perjalanan-status:empty {
+  display: none;
+}
+
+.perjalanan-panel {
+  position: relative;
+  margin-top: 10px;
+  border-radius: 20px 20px 0 0;
+  padding: 12px var(--jarak) var(--jarak);
+  background: #f3fafb;
+  box-shadow: 0 -4px 14px #16485020;
+}
+
+.perjalanan-panel h2 {
+  margin: 8px 0;
+  font-size: 1rem;
+}
+
+.perjalanan-mampir {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.perjalanan-mampir .kartu-aksi {
+  align-content: start;
+  padding: 6px;
+}
+
+.perjalanan-mampir .tombol-aksi {
+  font-size: 0.875rem;
+}
+
+.perjalanan-moda {
+  display: grid;
+  gap: 8px;
+}
+
+.perjalanan-moda .tombol-aksi {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.perjalanan-ikon {
+  flex: 0 0 24px;
+  display: grid;
+  place-items: center;
+}
+
+.perjalanan-ikon svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .perjalanan-ringkasan,
+  .perjalanan-isi:not([hidden]),
+  .perjalanan-hujan {
+    animation: none;
+  }
+}

@@ -29,7 +29,7 @@ Centang `[x]` setelah selesai dan teruji. Jangan loncat milestone.
 - **Selesai jika:** Fase 1 dari awal sampai `berangkat` bisa dimainkan dan tampilannya jelas berbeda dari fase lain.
 
 ## M5 — Skin Perjalanan
-- [ ] `js/skin/skin-perjalanan.js` + `css/skin-perjalanan.css` (peta SVG, bottom sheet moda, banner cuaca/lalu lintas, penanda bergerak, efek hujan).
+- [x] `js/skin/skin-perjalanan.js` + `css/skin-perjalanan.css` (peta SVG, bottom sheet moda, banner cuaca/lalu lintas, penanda bergerak, efek hujan).
 - **Selesai jika:** Fase 2 bisa dimainkan dan transisi dari Fase 1 berjalan.
 
 ## M6 — Skin Gerbang

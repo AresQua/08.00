@@ -2,7 +2,7 @@
 
 ## Status terakhir
 
-- M0–M4 selesai diimplementasikan. Milestone berikutnya **M5**.
+- M0–M5 selesai diimplementasikan. Milestone berikutnya **M6**.
 - Data aksi, konfigurasi, dan teks ending tetap memakai berkas asli. `node tools/cek-data.js` melaporkan 37 aksi dan 0 peringatan.
 
 ## Keputusan yang sudah final
@@ -79,13 +79,24 @@ Chrome headless lewat `file://` lulus tanpa error console. Uji juga memeriksa al
 
 Kedua alur lulus di Chrome headless lewat `file://` tanpa error console.
 
+## Uji M5
+
+1. Buka `index.html?seed=8`, pilih **Buka Rutinitas**, **Kemas tas dengan rapi**, lalu **Kunci pintu dan berangkat**. Ringkasan menunjukkan **Fase 1 selesai** pada 07:05.
+2. Pilih **Lanjut ke Perjalanan**. Peta memperlihatkan rute Rumah ke Dome, banner cuaca dan lalu lintas, serta efek hujan.
+3. **Naik KRL lalu jalan kaki** terkunci sampai pemain memilih **Isi saldo kartu transport**. Kartu ojol menampilkan estimasi 20 menit dan harga Rp35.000.
+4. Pilih **Beli jas hujan di minimarket**, lalu **Pesan ojek online**. Penanda bergerak menuju Dome dan permainan berpindah ke Gerbang.
+5. Ulangi dengan `?seed=1` untuk menguji kondisi tanpa hujan. Isi saldo lalu pilih KRL untuk mencapai Gerbang melalui moda lain.
+
+Kedua alur lulus di Chrome headless lewat `file://` tanpa error console. Alur KRL juga diuji dengan preferensi kurangi animasi.
+
 ## Masalah terbuka
 
-- Perjalanan dan Gerbang masih tampil sebagai judul fase sampai skin masing-masing dibuat.
+- Gerbang menampilkan judul fase sampai skin Gerbang dibuat.
 - Layout teruji melalui browser headless. Tampilan fisik pada HP belum diperiksa.
 
 ## Asumsi dan catatan teknis
 
+- Ringkasan berangkat ditutup lewat tombol lanjut. Penanda bergerak sebelum engine menjalankan aksi moda. Jeda visual ini tidak dihitung sebagai waktu permainan dan dilewati jika preferensi kurangi animasi aktif.
 - Pemain membuka dan bisa kembali ke layar kunci secara manual. Berpindah layar tidak memajukan jam. Notifikasi yang memiliki tautan menjalankan aksi sesuai data.
 - Cas dimulai setelah aksi colok selesai. Packing membatalkan cas yang masih berjalan saat aksi packing dimulai, sesuai petunjuk tentang powerbank yang dicabut sebelum penuh.
 - Efek yang memaksa ending mendapat prioritas. Pada aksi masuk, kelengkapan tiket dan ID dievaluasi sebelum batas jam sesuai urutan ending di SPEC. Pada aksi lain, batas jam diperiksa sebelum fase berikutnya atau jalan buntu.
@@ -96,7 +107,7 @@ Kedua alur lulus di Chrome headless lewat `file://` tanpa error console.
 
 ## Berikutnya
 
-- M5, skin Perjalanan dan transisi dari Rumah.
+- M6, skin Gerbang.
 
 ## Ide/pertanyaan
 
