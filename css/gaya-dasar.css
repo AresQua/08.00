@@ -38,6 +38,7 @@ body {
 .area-skin {
   overflow: auto;
   scrollbar-width: none;
+  overflow-anchor: none;
 }
 
 .area-skin::-webkit-scrollbar {

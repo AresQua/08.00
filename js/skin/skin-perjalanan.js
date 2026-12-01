@@ -111,7 +111,6 @@
     }
     for (const tombol of isi.querySelectorAll("button")) tombol.disabled = true;
     status.textContent = "Menuju Dome…";
-    GAME.UI.gulir(peta);
     gerak.parentElement.removeAttribute("visibility");
     peta.querySelector(".perjalanan-titik-awal").setAttribute("visibility", "hidden");
     gerak.beginElement();

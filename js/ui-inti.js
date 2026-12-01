@@ -58,9 +58,6 @@
     const aktif = [...tombol.slice(indeks), ...tombol.slice(0, indeks)].find((node) => !node.disabled);
     const tujuan = aktif ?? cadangan;
     tujuan.focus({ preventScroll: true });
-    const batas = area.getBoundingClientRect();
-    const posisi = tujuan.getBoundingClientRect();
-    if (posisi.top < batas.top || posisi.bottom > batas.bottom) gulir(tujuan);
   }
 
   function nilaiMeter(id, nilai) {
@@ -227,11 +224,14 @@
   }
 
   function onAksi(id) {
+    const posisiGulir = area.scrollTop;
+    const faseSebelum = faseAktif;
     const hasil = Engine.jalankan(id);
     const pesan = hasil.ok ? hasil.peristiwa.map(({ teks }) => teks).filter(Boolean) : [hasil.alasan];
     if (hasil.ok) {
       if (hasil.state.akhir) GAME.Penyimpanan.rekam(hasil.state);
       render(hasil.state);
+      if (!hasil.state.akhir && faseAktif === faseSebelum) area.scrollTop = posisiGulir;
     }
     clearTimeout(timerToast);
     toast.replaceChildren();
