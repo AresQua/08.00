@@ -16,7 +16,7 @@ Centang `[x]` setelah selesai dan teruji. Jangan loncat milestone.
 - **Selesai jika:** di console, `Engine.baru(seed)` lalu memainkan jalur sempurna lewat kode (`Engine.jalankan("mandi_kilat")`, dst.) menghasilkan ending `sempurna` pada menit 473 (07:53). Jalur uji: cas_powerbank, mandi_kilat, baju_merch, sarapan_roti, baca_email, screenshot_tiket, packing_rapi, berangkat, beli_jas_hujan (jika hujan), moda_ojol, antre_digital, cek_tas, pakai_powerbank, tunjukkan_tiket_id, masuk_ruangan. Tulis cara uji di HANDOFF.md.
 
 ## M2 — Pemeriksa data
-- [ ] `js/simulasi.js`: skrip console yang memeriksa konsistensi `data/*.js` (id unik, semua id di `syarat`/`batalJikaSudah` ada, tiap fase punya aksi penutup) dan menjalankan N permainan acak, melaporkan distribusi ending.
+- [x] `js/simulasi.js`: skrip console yang memeriksa konsistensi `data/*.js` (id unik, semua id di `syarat`/`batalJikaSudah` ada, tiap fase punya aksi penutup) dan menjalankan N permainan acak, melaporkan distribusi ending.
 - **Selesai jika:** `Simulasi.periksaData()` mencetak "OK" tanpa peringatan.
 
 ## M3 — Bingkai UI + HUD
