@@ -7,8 +7,8 @@
     tersebar: "Tersebar", dibawa: "Dibawa", ketinggalan: "Ketinggalan", rusak: "Rusak", dititip: "Dititip"
   };
   const skins = Object.create(null);
-  let area, jam, sinyal, baterai, sisa, meter, tas, isiTas, toast;
-  let skinAktif, faseAktif, timerToast, tombolHint, timerHint;
+  let area, jam, sinyal, baterai, sisa, meter, tas, isiTas, toast, selisihWaktu;
+  let skinAktif, faseAktif, timerToast, tombolHint, timerHint, timerSelisih;
   const hintTerpakai = new Set();
 
   function elemen(tag, teks, kelas) {
@@ -76,6 +76,7 @@
   function mainUlang(seed) {
     clearTimeout(timerToast);
     toast.replaceChildren();
+    tampilkanSelisihWaktu(0);
     mulaiPermainan(seed);
     area.tabIndex = -1;
     area.focus({ preventScroll: true });
@@ -270,7 +271,16 @@
     }
   }
 
+  function tampilkanSelisihWaktu(menit) {
+    clearTimeout(timerSelisih);
+    selisihWaktu.replaceChildren();
+    if (menit <= 0) return;
+    selisihWaktu.append(elemen("span", "−" + menit, "angka-waktu-hilang"));
+    timerSelisih = setTimeout(() => selisihWaktu.replaceChildren(), 900);
+  }
+
   function onAksi(id) {
+    const menitSebelum = Engine.state().menit;
     const posisiGulir = area.scrollTop;
     const faseSebelum = faseAktif;
     const hasil = Engine.jalankan(id);
@@ -281,6 +291,7 @@
       const animasi = faseSama && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const kartuSebelum = animasi ? ukurKartuAksi() : null;
       render(hasil.state);
+      tampilkanSelisihWaktu(hasil.state.menit - menitSebelum);
       if (faseSama) area.scrollTop = posisiGulir;
       if (kartuSebelum) animasikanKartuAksi(kartuSebelum);
     }
@@ -386,6 +397,7 @@
     sinyal = root.querySelector(".sinyal");
     baterai = root.querySelector(".baterai");
     sisa = root.querySelector(".sisa-waktu");
+    selisihWaktu = root.querySelector(".selisih-waktu");
     isiTas = root.querySelector(".isi-tas");
     toast = root.querySelector(".toast");
     tas = root.querySelector(".laci-tas");
