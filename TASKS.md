@@ -37,7 +37,7 @@ Centang `[x]` setelah selesai dan teruji. Jangan loncat milestone.
 - **Selesai jika:** Fase 3 bisa dimainkan sampai `masuk_ruangan` dan ending tampil.
 
 ## M7 — Layar ending dan ringkasan
-- [ ] Layar ending: judul, teks, jam masuk, status barang, meter, `umpanBalik`, tombol "Main lagi" (seed baru) dan "Ulangi seed ini".
+- [x] Layar ending: judul, teks, jam masuk, status barang, meter, `umpanBalik`, tombol "Main lagi" (seed baru) dan "Ulangi seed ini".
 - **Selesai jika:** keenam ending bisa dicapai dan tampil benar.
 
 ## M8 — Penyimpanan dan koleksi

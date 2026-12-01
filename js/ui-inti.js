@@ -49,6 +49,74 @@
     return kartu;
   }
 
+  function nilaiMeter(id, nilai) {
+    return id === "uang" ? rupiah.format(nilai) : nilai + "/" + config.meter[id].maks;
+  }
+
+  function renderBarang(daftar, state) {
+    daftar.replaceChildren();
+    for (const [id, barang] of Object.entries(GAME.items)) {
+      const baris = elemen("li");
+      baris.append(elemen("span", barang.nama), elemen("strong", labelStatus[state.item[id]]));
+      daftar.append(baris);
+    }
+  }
+
+  function mainUlang(seed) {
+    clearTimeout(timerToast);
+    toast.replaceChildren();
+    render(Engine.baru(seed));
+    area.tabIndex = -1;
+    area.focus({ preventScroll: true });
+  }
+
+  function renderEnding(state) {
+    const ringkasan = GAME.Ending.ringkasan(state);
+    const layar = elemen("article", undefined, "layar-ending");
+    layar.dataset.tipe = ringkasan.tipe;
+    const judul = elemen("h1", ringkasan.judul, "judul-fase");
+    judul.tabIndex = -1;
+    const waktu = elemen("time", formatJam(state.menit));
+    waktu.dateTime = waktu.textContent;
+    const jamAkhir = elemen("p", ringkasan.tipe === "gagal" ? "Jam akhir " : "Jam masuk ", "ending-waktu");
+    jamAkhir.append(waktu);
+    layar.append(judul, jamAkhir, elemen("p", ringkasan.teks));
+    for (const teks of ringkasan.tambahan) layar.append(elemen("p", teks));
+
+    const detail = elemen("div", undefined, "ending-detail");
+    const barang = elemen("ul", undefined, "isi-tas");
+    renderBarang(barang, state);
+    const meterAkhir = elemen("dl", undefined, "meter");
+    for (const [id, nilai] of Object.entries(state.meter)) {
+      const baris = elemen("div");
+      baris.append(elemen("dt", config.meter[id].label), elemen("dd", nilaiMeter(id, nilai)));
+      meterAkhir.append(baris);
+    }
+    detail.append(elemen("h2", "Status barang"), barang, elemen("h2", "Meter akhir"), meterAkhir);
+    layar.append(detail);
+
+    if (ringkasan.umpanBalik.length) {
+      const saran = elemen("ul", undefined, "ending-saran");
+      for (const teks of ringkasan.umpanBalik) saran.append(elemen("li", teks));
+      layar.append(elemen("h2", "Yang bisa dicoba lain kali"), saran);
+    }
+
+    const tindakan = elemen("div", undefined, "ending-tindakan");
+    const lagi = elemen("button", "Main lagi");
+    const ulang = elemen("button", "Ulangi seed ini");
+    lagi.type = ulang.type = "button";
+    lagi.addEventListener("click", () => {
+      const seed = GAME.RNG.pilihSeed(undefined, "");
+      mainUlang(seed === state.seed ? (seed + 1) >>> 0 : seed);
+    });
+    ulang.addEventListener("click", () => mainUlang(state.seed));
+    tindakan.append(lagi, ulang);
+    layar.append(tindakan);
+    area.replaceChildren(layar);
+    judul.focus({ preventScroll: true });
+  }
+
+
   function renderStatus(state) {
     jam.textContent = formatJam(state.menit);
     jam.dateTime = jam.textContent;
@@ -61,15 +129,10 @@
       : -selisih + " menit sejak " + mulai;
 
     for (const [id, nilai] of Object.entries(state.meter)) {
-      meter[id].textContent = id === "uang" ? rupiah.format(nilai) : nilai + "/" + config.meter[id].maks;
+      meter[id].textContent = nilaiMeter(id, nilai);
     }
 
-    isiTas.replaceChildren();
-    for (const [id, barang] of Object.entries(GAME.items)) {
-      const baris = elemen("li");
-      baris.append(elemen("span", barang.nama), elemen("strong", labelStatus[state.item[id]]));
-      isiTas.append(baris);
-    }
+    renderBarang(isiTas, state);
   }
 
   function render(state) {
@@ -85,10 +148,12 @@
       skinAktif?.mount(area, { onAksi });
     }
 
-    if (skinAktif) {
+    if (state.akhir) {
+      renderEnding(state);
+    } else if (skinAktif) {
       skinAktif.render(state, fase, Engine.daftarAksi());
     } else {
-      area.replaceChildren(elemen("h1", state.akhir ? GAME.ending[state.akhir].judul : fase.nama, "judul-fase"));
+      area.replaceChildren(elemen("h1", fase.nama, "judul-fase"));
     }
   }
 

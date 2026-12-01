@@ -2,7 +2,7 @@
 
 ## Status terakhir
 
-- M0–M6 selesai diimplementasikan. Milestone berikutnya **M7**.
+- M0–M7 selesai diimplementasikan. Milestone berikutnya **M8**.
 - Data aksi, konfigurasi, dan teks ending tetap memakai berkas asli. `node tools/cek-data.js` melaporkan 37 aksi dan 0 peringatan.
 
 ## Keputusan yang sudah final
@@ -99,13 +99,23 @@ Kedua alur lulus di Chrome headless lewat `file://` tanpa error console. Alur KR
 
 Alur tiket offline dan online lulus di Chrome headless lewat `file://` tanpa error console.
 
+## Uji M7
+
+1. Buka `index.html?seed=8` dan ikuti jalur Uji M1 melalui kartu aksi. Setelah masuk, periksa judul dan cerita ending, jam masuk 07:53, status keenam barang, ketiga meter, dan umpan balik.
+2. Pilih **Ulangi seed ini**. Layar kembali ke Rumah pada 07:00. Jalankan `GAME.Engine.state().seed` di console untuk memastikan nilainya tetap 8. Ulangi aksi yang sama untuk memperoleh hasil yang sama.
+3. Selesaikan permainan lagi lalu pilih **Main lagi**. Jam kembali ke 07:00 dan seed berbeda meski URL masih memuat `?seed=8`.
+4. Untuk menguji kegagalan karena waktu, isi banyak aksi di Rumah dan pilih moda yang lambat. Ending gagal menampilkan **Jam akhir** dan status barang saat permainan berhenti.
+
+Keenam ending dicapai melalui kartu aksi dan diverifikasi di Chrome headless lewat `file://` tanpa error console. Perbandingan mencakup teks cerita, tambahan kondisional, jam, barang, meter, umpan balik, dan perilaku kedua tombol.
+
 ## Masalah terbuka
 
-- Ending memakai tampilan judul yang sudah ada. Layar ending lengkap dikerjakan di M7.
+- Penyimpanan dan koleksi ending dikerjakan di M8.
 - Layout teruji melalui browser headless. Tampilan fisik pada HP belum diperiksa.
 
 ## Asumsi dan catatan teknis
 
+- Seed dari URL berlaku saat halaman dimuat. Tombol **Main lagi** memilih seed baru tanpa membaca URL. Saat gagal masuk, layar menampilkan jam berakhirnya permainan.
 - QR adalah ilustrasi tiket dalam game. Antrean selesai dalam satu aksi engine, sehingga meter berpindah langsung dari kosong ke penuh. Daftar larangan diambil dari kalimat pertama email panitia.
 - Ringkasan berangkat ditutup lewat tombol lanjut. Penanda bergerak sebelum engine menjalankan aksi moda. Jeda visual ini tidak dihitung sebagai waktu permainan dan dilewati jika preferensi kurangi animasi aktif.
 - Pemain membuka dan bisa kembali ke layar kunci secara manual. Berpindah layar tidak memajukan jam. Notifikasi yang memiliki tautan menjalankan aksi sesuai data.
@@ -118,7 +128,7 @@ Alur tiket offline dan online lulus di Chrome headless lewat `file://` tanpa err
 
 ## Berikutnya
 
-- M7, layar ending dan ringkasan.
+- M8, penyimpanan dan koleksi ending.
 
 ## Ide/pertanyaan
 
