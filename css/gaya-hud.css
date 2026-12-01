@@ -4,7 +4,6 @@
   background: var(--warna-panel);
 }
 
-.status-bar,
 .hud-atas,
 .isi-tas li {
   display: flex;
@@ -14,9 +13,17 @@
 }
 
 .status-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
   border-bottom: 1px solid var(--warna-garis);
   font-size: 0.875rem;
   font-weight: 600;
+}
+
+.status-bar .baterai {
+  justify-self: end;
 }
 
 .hud {

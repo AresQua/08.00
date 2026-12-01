@@ -405,7 +405,17 @@
     }
     for (const dialog of root.querySelectorAll(".laci-tas")) pasangTutupDialog(dialog);
     pasangKoleksi(root);
-    mulaiPermainan();
+    const menu = root.querySelector(".menu-depan");
+    menu.querySelector(".menu-mulai").addEventListener("click", () => {
+      tutupHalus(menu, () => {
+        menu.hidden = true;
+        root.querySelector(".status-bar").hidden = false;
+        area.hidden = false;
+        root.querySelector(".hud").hidden = false;
+        mulaiPermainan();
+        area.focus({ preventScroll: true });
+      });
+    });
   }
 
   GAME.Skin = {

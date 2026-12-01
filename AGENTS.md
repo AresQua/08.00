@@ -1,6 +1,6 @@
 # AGENTS.md — Aturan untuk Codex
 
-Proyek: **08:00** — game puzzle berbasis pilihan, tampilan ala aplikasi HP.
+Proyek: **08.00** — game puzzle berbasis pilihan, tampilan ala aplikasi HP.
 Pemain bangun 07:00 dan harus masuk ruangan konser vocaloid sebelum 08:00, dengan rapi, pantas, dan perlengkapan lengkap.
 
 ## Wajib dibaca sebelum menulis kode

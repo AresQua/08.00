@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>08:00</title>
+  <title>08.00</title>
+  <link rel="icon" type="image/png" href="aset/logo-08.png">
   <link rel="stylesheet" href="css/gaya-dasar.css">
   <link rel="stylesheet" href="css/gaya-hud.css">
   <link rel="stylesheet" href="css/skin-rumah.css">
@@ -11,14 +12,18 @@
   <link rel="stylesheet" href="css/skin-gerbang.css">
 </head>
 <body>
-  <main id="app" class="bingkai-hp" aria-label="08:00">
-    <header class="status-bar" aria-label="Status HP">
+  <main id="app" class="bingkai-hp" aria-label="08.00">
+    <section class="menu-depan" aria-label="Menu utama">
+      <h1><img src="aset/logo-08.png" alt="08.00" width="1254" height="1254"></h1>
+      <button class="menu-mulai" type="button">Mulai</button>
+    </section>
+    <header class="status-bar" aria-label="Status HP" hidden>
       <time></time>
       <span class="sinyal" role="img"><span></span><span></span><span></span><span></span></span>
       <span class="baterai"></span>
     </header>
-    <section class="area-skin" aria-label="Area permainan"></section>
-    <footer class="hud" aria-label="Panel permainan">
+    <section class="area-skin" aria-label="Area permainan" tabindex="-1" hidden></section>
+    <footer class="hud" aria-label="Panel permainan" hidden>
       <div class="toast" role="status" aria-live="polite"></div>
       <div class="hud-atas">
         <p class="sisa-waktu"></p>
