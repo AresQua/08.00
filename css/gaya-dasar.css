@@ -35,6 +35,13 @@ body {
   background: var(--warna-layar);
 }
 
+.bingkai-hp,
+.laci-tas {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .area-skin {
   overflow: auto;
   scrollbar-width: none;
