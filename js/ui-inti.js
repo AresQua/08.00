@@ -276,6 +276,21 @@
 
     dialog.addEventListener("cancel", mintaTutup);
     dialog.querySelector("form").addEventListener("submit", mintaTutup);
+
+    if (!dialog.hasAttribute("data-tutup-luar")) return;
+    let tekanDiLuar = false;
+    function diLuarKartu(event) {
+      if (event.target !== dialog) return false;
+      const { left, right, top, bottom } = dialog.getBoundingClientRect();
+      return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
+    }
+    dialog.addEventListener("pointerdown", (event) => {
+      tekanDiLuar = diLuarKartu(event);
+    });
+    dialog.addEventListener("click", (event) => {
+      if (tekanDiLuar && diLuarKartu(event)) mintaTutup(event);
+      tekanDiLuar = false;
+    });
   }
 
   function bukaDetail(judul, teks) {
