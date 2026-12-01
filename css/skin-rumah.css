@@ -1,5 +1,213 @@
-.daftar-aksi {
+.skin-rumah {
+  --warna-panel: #fff9f3;
+  --warna-garis: #ead6c7;
+  --warna-teks: #402a27;
+  min-height: 100%;
+  background: #fff3e8;
+  color: var(--warna-teks);
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+.rumah-kunci,
+.rumah-rutinitas {
+  padding: var(--jarak);
+}
+
+.rumah-kunci {
+  min-height: 100%;
+  background:
+    radial-gradient(circle at 83% 12%, #fff2bd 0 10%, #fff2bd00 11%),
+    linear-gradient(155deg, #ffceab, #ffe8d6 60%, #fff3e8);
+}
+
+.rumah-jam {
+  display: block;
+  margin: clamp(14px, 5vh, 48px) 0 20px;
+  font-size: clamp(3.25rem, 17vw, 4.6rem);
+  font-weight: 750;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.055em;
+}
+
+.jam-bergerak {
+  animation: rumah-jam-masuk 240ms ease-out;
+}
+
+@keyframes rumah-jam-masuk {
+  from { transform: translateY(6px); opacity: 0.55; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.rumah-notif,
+.rumah-checklist {
   display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rumah-notifikasi {
+  border: 1px solid #ffffffa0;
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: #fff9f1e8;
+  box-shadow: 0 3px 9px #72372212;
+  font-size: 0.875rem;
+}
+
+.rumah-notifikasi strong,
+.rumah-notifikasi span {
+  display: block;
+}
+
+.rumah-tautan,
+.rumah-buka,
+.rumah-kembali {
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.rumah-tautan {
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  color: #783821;
+  text-align: left;
+}
+
+.rumah-tautan:enabled strong {
+  text-decoration: underline;
+}
+
+.rumah-tautan:disabled {
+  color: #68514b;
+  cursor: default;
+}
+
+.rumah-buka,
+.rumah-kembali,
+.skin-rumah .tombol-aksi:enabled {
+  background: #783d2b;
+  color: #fff9f3;
+  font-weight: 700;
+}
+
+.rumah-buka {
+  width: 100%;
+  margin-top: 18px;
+}
+
+.rumah-kembali {
+  padding: 0 12px;
+  background: #f1dac8;
+  color: #633326;
+  white-space: nowrap;
+}
+
+.rumah-header,
+.rumah-cas,
+.rumah-checklist li {
+  display: flex;
+  align-items: center;
   gap: 10px;
-  padding: 0 var(--jarak) var(--jarak);
+}
+
+.rumah-header,
+.rumah-checklist li {
+  justify-content: space-between;
+}
+
+.rumah-header h1 {
+  margin: 0;
+  font-size: 1.65rem;
+}
+
+.rumah-persiapan {
+  margin: 14px 0 18px;
+  border: 1px solid var(--warna-garis);
+  border-radius: 16px;
+  padding: 12px;
+  background: var(--warna-panel);
+  box-shadow: 0 4px 12px #72372214;
+}
+
+.skin-rumah h2 {
+  margin: 12px 0 6px;
+  font-size: 1rem;
+}
+
+.rumah-cincin {
+  display: grid;
+  flex: 0 0 60px;
+  height: 60px;
+  place-items: center;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--warna-panel) 57%, transparent 59%),
+    conic-gradient(#a45135 var(--isi, 0%), #eedbd0 0);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.rumah-status-cas {
+  margin: 0;
+  font-weight: 600;
+}
+
+.rumah-checklist {
+  gap: 4px;
+}
+
+.rumah-checklist li {
+  padding: 4px 0;
+  border-top: 1px solid var(--warna-garis);
+  font-size: 0.875rem;
+}
+
+.rumah-checklist small {
+  color: #694e45;
+}
+
+.rumah-checklist .barang-dibawa small {
+  color: #315e40;
+  font-weight: 700;
+}
+
+.rumah-grup {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.rumah-grup h2 {
+  margin-bottom: 0;
+}
+
+.skin-rumah .kartu-aksi {
+  border-radius: 14px;
+}
+
+.skin-rumah .kartu-aksi.terkunci {
+  background: #f6ebe2;
+}
+
+.skin-rumah .tombol-aksi:disabled {
+  background: #ebddd3;
+  color: #654e45;
+}
+
+.aksi-selesai .tombol-aksi {
+  text-decoration: line-through;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jam-bergerak {
+    animation: none;
+  }
 }

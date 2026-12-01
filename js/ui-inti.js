@@ -130,5 +130,5 @@
       skins[id] = skin;
     }
   };
-  GAME.UI = { mulai, kartuAksi };
+  GAME.UI = { mulai, kartuAksi, formatJam, labelStatus };
 })();

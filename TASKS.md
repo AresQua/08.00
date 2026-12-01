@@ -25,7 +25,7 @@ Centang `[x]` setelah selesai dan teruji. Jangan loncat milestone.
 - **Selesai jika:** skin darurat sementara bisa memainkan satu fase memakai kartu generik.
 
 ## M4 — Skin Rumah (Fase 1 bisa dimainkan penuh)
-- [ ] `js/skin/skin-rumah.js` + `css/skin-rumah.css` sesuai SPEC 8.2 (layar kunci, notifikasi, aplikasi Rutinitas, cincin progres powerbank, checklist tidak lengkap).
+- [x] `js/skin/skin-rumah.js` + `css/skin-rumah.css` sesuai SPEC 8.2 (layar kunci, notifikasi, aplikasi Rutinitas, cincin progres powerbank, checklist tidak lengkap).
 - **Selesai jika:** Fase 1 dari awal sampai `berangkat` bisa dimainkan dan tampilannya jelas berbeda dari fase lain.
 
 ## M5 — Skin Perjalanan

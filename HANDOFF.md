@@ -2,7 +2,7 @@
 
 ## Status terakhir
 
-- M0–M3 selesai diimplementasikan. Milestone berikutnya **M4**.
+- M0–M4 selesai diimplementasikan. Milestone berikutnya **M5**.
 - Data aksi, konfigurasi, dan teks ending tetap memakai berkas asli. `node tools/cek-data.js` melaporkan 37 aksi dan 0 peringatan.
 
 ## Keputusan yang sudah final
@@ -61,20 +61,32 @@ Pemeriksa Node (`node tools/cek-data.js`) memakai pemeriksa yang sama dan tetap 
 ## Uji M3
 
 1. Buka `index.html`. Periksa jam 07:00, baterai 12%, sisa 60 menit, dan tiga nilai meter.
-2. Buka **Tas**. Kartu identitas berstatus **Tersebar**. Tutup laci.
+2. Pilih **Buka Rutinitas**, lalu buka **Tas**. Kartu identitas berstatus **Tersebar**. Tutup laci.
 3. Pilih **Mandi kilat**. Jam berubah ke 07:05, kerapian ke 7/10, dan **Mandi normal** terkunci. Kartu mandi menampilkan durasi tanpa angka efek kerapian.
 4. Pilih **Baca email panitia**. Teks aturan tas muncul sementara sebagai toast. Pilih **Simpan tiket offline (screenshot)** untuk melihat baterai turun ke 11%.
 5. Pilih **Kemas tas dengan rapi**. Kartu identitas di Tas berubah ke **Dibawa** dan aksi berangkat terbuka. Pilih **Kunci pintu dan berangkat**. Router melepas daftar Rumah dan menampilkan judul **Perjalanan** pada 07:14.
 
 Chrome headless lewat `file://` lulus tanpa error console. Uji juga memeriksa alasan aksi terkunci dan kartu ojol yang menampilkan durasi dan harga, dengan efek baterai disembunyikan.
 
+## Uji M4
+
+1. Buka `index.html`. Layar kunci menampilkan pukul 07:00 dan notifikasi Alarm, Teman, Panitia Konser, serta Cuaca. Notifikasi Cuaca menampilkan peluang dari konfigurasi.
+2. Klik notifikasi **Panitia Konser**. Jam layar kunci bergerak ke 07:02, toast aturan tas muncul, dan notifikasi tersebut tidak bisa menjalankan aksi lagi.
+3. Pilih **Buka Rutinitas**. Periksa lima grup aksi dan empat barang di checklist. Aksi baca email dan simpan tiket tetap tersedia melalui kartu sesuai statusnya.
+4. Pilih **Colok powerbank ke charger**, lalu **Mandi kilat**. Cincin menunjukkan 50% dan aksi mandi dicoret. Pilih **Pakai kaos merch** dan **Roti dan teh hangat**. Cincin mencapai 100%.
+5. Buka **Layar kunci** untuk melihat jam 07:14. Kembali ke Rutinitas dan pilih **Kemas tas dengan rapi**. Keempat barang berubah ke **Dibawa**. Pilih **Kunci pintu dan berangkat** untuk masuk ke Perjalanan.
+6. Untuk menguji pembatalan cas, muat ulang halaman dan langsung kemas tas setelah langkah Colok powerbank dan Mandi kilat. Indikator kembali ke 0% dan menyatakan pengisian dihentikan sebelum penuh.
+
+Kedua alur lulus di Chrome headless lewat `file://` tanpa error console.
+
 ## Masalah terbuka
 
-- Skin Rumah masih sementara. Fase yang belum memiliki skin terdaftar menampilkan judul fase.
+- Perjalanan dan Gerbang masih tampil sebagai judul fase sampai skin masing-masing dibuat.
 - Layout teruji melalui browser headless. Tampilan fisik pada HP belum diperiksa.
 
 ## Asumsi dan catatan teknis
 
+- Pemain membuka dan bisa kembali ke layar kunci secara manual. Berpindah layar tidak memajukan jam. Notifikasi yang memiliki tautan menjalankan aksi sesuai data.
 - Cas dimulai setelah aksi colok selesai. Packing membatalkan cas yang masih berjalan saat aksi packing dimulai, sesuai petunjuk tentang powerbank yang dicabut sebelum penuh.
 - Efek yang memaksa ending mendapat prioritas. Pada aksi masuk, kelengkapan tiket dan ID dievaluasi sebelum batas jam sesuai urutan ending di SPEC. Pada aksi lain, batas jam diperiksa sebelum fase berikutnya atau jalan buntu.
 - `GAME.Engine.daftarAksi()` mengembalikan entri `{ aksi, tersedia, alasan }`. `GAME.Engine.jalankan(id)` mengembalikan `{ ok, state, peristiwa }` ketika berhasil dan `{ ok, alasan, state }` ketika terkunci. `GAME.Engine.state()` membaca state aktif. ID ending tersimpan di `state.akhir`.
@@ -84,7 +96,7 @@ Chrome headless lewat `file://` lulus tanpa error console. Uji juga memeriksa al
 
 ## Berikutnya
 
-- M4, skin Rumah.
+- M5, skin Perjalanan dan transisi dari Rumah.
 
 ## Ide/pertanyaan
 
