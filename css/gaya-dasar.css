@@ -117,3 +117,9 @@ button {
   4%, 96% { opacity: 1; transform: translateY(0); }
   100% { opacity: 0; transform: translateY(5px); }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .laci-tas[data-menutup]::backdrop {
+    animation: ui-latar-masuk 170ms ease-in reverse both;
+  }
+}

@@ -54,7 +54,11 @@
     const tombol = [...wadah.querySelectorAll("button[data-aksi]")];
     const indeks = Math.max(tombol.findIndex((node) => node.dataset.aksi === id), 0);
     const aktif = [...tombol.slice(indeks), ...tombol.slice(0, indeks)].find((node) => !node.disabled);
-    (aktif ?? cadangan).focus();
+    const tujuan = aktif ?? cadangan;
+    tujuan.focus({ preventScroll: true });
+    const batas = area.getBoundingClientRect();
+    const posisi = tujuan.getBoundingClientRect();
+    if (posisi.top < batas.top || posisi.bottom > batas.bottom) gulir(tujuan);
   }
 
   function nilaiMeter(id, nilai) {
@@ -189,6 +193,50 @@
     timerToast = setTimeout(() => toast.replaceChildren(), 6500);
   }
 
+  function gulir(target) {
+    const posisi = area.scrollTop + target.getBoundingClientRect().top - area.getBoundingClientRect().top;
+    const kurangGerak = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    area.scrollTo({ top: posisi - 12, behavior: kurangGerak ? "instant" : "smooth" });
+  }
+
+  function tutupHalus(panel, selesai) {
+    if (panel.hasAttribute("data-menutup")) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      selesai();
+      return;
+    }
+    panel.setAttribute("data-menutup", "");
+    panel.inert = true;
+    const animasi = panel.animate([
+      { opacity: 1, transform: "translateY(0)" },
+      { opacity: 0, transform: "translateY(12px)" }
+    ], { duration: 170, easing: "ease-in", fill: "forwards" });
+    const akhiri = () => {
+      animasi.cancel();
+      panel.inert = false;
+      panel.removeAttribute("data-menutup");
+      if (panel.isConnected) selesai();
+    };
+    animasi.finished.then(akhiri, akhiri);
+  }
+
+  function pasangTutupDialog(dialog) {
+    function mintaTutup(event) {
+      event.preventDefault();
+      tutupHalus(dialog, () => dialog.close());
+    }
+
+    dialog.addEventListener("cancel", mintaTutup);
+    dialog.querySelector("form").addEventListener("submit", mintaTutup);
+  }
+
+  function bukaDetail(judul, teks) {
+    const dialog = document.querySelector(".laci-detail");
+    dialog.querySelector("h2").textContent = judul;
+    dialog.querySelector("p").textContent = teks;
+    dialog.showModal();
+  }
+
   function pasangKoleksi(root) {
     const tombol = root.querySelector(".tombol-koleksi");
     const dialog = root.querySelector(".laci-koleksi");
@@ -236,6 +284,7 @@
       baris.append(elemen("dt", data.label), meter[id]);
       daftarMeter.append(baris);
     }
+    for (const dialog of root.querySelectorAll(".laci-tas")) pasangTutupDialog(dialog);
     pasangKoleksi(root);
     mulaiPermainan();
   }
@@ -245,5 +294,5 @@
       skins[id] = skin;
     }
   };
-  GAME.UI = { mulai, kartuAksi, formatJam, labelStatus, pulihkanFokus };
+  GAME.UI = { mulai, kartuAksi, formatJam, labelStatus, pulihkanFokus, gulir, tutupHalus, bukaDetail };
 })();

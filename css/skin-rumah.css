@@ -232,3 +232,44 @@
     transition: --isi 420ms var(--gerak-keluar);
   }
 }
+
+.rumah-cerita {
+  margin-bottom: 12px;
+  border-left: 3px solid #a45135;
+  border-radius: 0 12px 12px 0;
+  padding: 10px 12px;
+  background: #fff9f1e8;
+}
+
+.rumah-cerita h1,
+.rumah-cerita p {
+  margin: 0;
+}
+
+.rumah-cerita h1 {
+  font-size: 1.1rem;
+}
+
+.rumah-cerita p {
+  margin-top: 4px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.rumah-pintasan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.rumah-pintasan button {
+  border: 1px solid var(--warna-garis);
+  border-radius: 10px;
+  padding-inline: 10px;
+  background: #fff9f3;
+  color: #633326;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}

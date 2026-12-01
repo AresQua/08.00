@@ -45,6 +45,19 @@
     penanda.classList.add("perjalanan-penanda");
     penanda.setAttribute("visibility", "hidden");
     peta.append(elemen("div", "perjalanan-hujan"));
+    const titik = [
+      ["rumah", "Rumah", GAME.fase.perjalanan.intro.judul],
+      ["dome", "Dome", GAME.fase.gerbang.intro.teks]
+    ];
+    for (const [id, nama, teks] of titik) {
+      const tombol = elemen("button", "perjalanan-titik titik-" + id);
+      tombol.type = "button";
+      tombol.setAttribute("aria-label", "Lihat " + nama);
+      tombol.setAttribute("aria-haspopup", "dialog");
+      tombol.title = "Lihat " + nama;
+      tombol.addEventListener("click", () => GAME.UI.bukaDetail(nama, teks));
+      peta.append(tombol);
+    }
   }
 
   function buatRingkasan() {
@@ -52,10 +65,12 @@
     const tombol = elemen("button", "perjalanan-lanjut", "Lanjut ke Perjalanan");
     tombol.type = "button";
     tombol.addEventListener("click", () => {
-      ringkasan.remove();
-      isi.hidden = false;
-      area.scrollTop = 0;
-      judul.focus();
+      GAME.UI.tutupHalus(ringkasan, () => {
+        ringkasan.remove();
+        isi.hidden = false;
+        area.scrollTop = 0;
+        judul.focus();
+      });
     });
     ringkasan.append(elemen("h1", null, "Fase 1 selesai"), elemen("p"), tombol);
   }
@@ -96,7 +111,7 @@
     }
     for (const tombol of isi.querySelectorAll("button")) tombol.disabled = true;
     status.textContent = "Menuju Dome…";
-    peta.scrollIntoView({ block: "start" });
+    GAME.UI.gulir(peta);
     gerak.parentElement.removeAttribute("visibility");
     peta.querySelector(".perjalanan-titik-awal").setAttribute("visibility", "hidden");
     gerak.beginElement();

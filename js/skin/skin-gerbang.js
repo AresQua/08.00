@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const tahapan = ["Antre", "Cek tas", "Tiket & ID", "Masuk"];
+  const tahapan = [["antre", "Antre"], ["tas", "Cek tas"], ["tiket", "Tiket & ID"], ["masuk", "Masuk"]];
   const bagianAksi = {
     antre: ["antre_reguler", "antre_digital"],
     tas: ["habiskan_minuman", "titip_botol", "buang_botol", "cek_tas"],
@@ -59,10 +59,13 @@
     }
     const lanjut = layar.querySelector(".gerbang-lanjut");
     lanjut.addEventListener("click", () => {
-      layar.querySelector(".gerbang-ringkasan").remove();
-      layar.querySelector(".gerbang-isi").hidden = false;
-      container.scrollTop = 0;
-      layar.querySelector(".gerbang-isi h1").focus();
+      const ringkasan = layar.querySelector(".gerbang-ringkasan");
+      GAME.UI.tutupHalus(ringkasan, () => {
+        layar.querySelector(".gerbang-ringkasan").remove();
+        layar.querySelector(".gerbang-isi").hidden = false;
+        container.scrollTop = 0;
+        layar.querySelector(".gerbang-isi h1").focus();
+      });
     });
     container.append(layar);
     lanjut.focus({ preventScroll: true });
@@ -87,9 +90,18 @@
     const kini = selesai.findIndex((nilai) => !nilai);
     const daftar = layar.querySelector(".gerbang-stepper");
     daftar.replaceChildren();
-    tahapan.forEach((teks, indeks) => {
+    tahapan.forEach(([bagian, teks], indeks) => {
       const langkah = document.createElement("li");
-      langkah.textContent = teks;
+      const tombol = document.createElement("button");
+      tombol.type = "button";
+      tombol.textContent = teks;
+      tombol.addEventListener("click", () => {
+        const judul = layar.querySelector('[data-bagian="' + bagian + '"]').parentElement.querySelector("h2");
+        judul.tabIndex = -1;
+        judul.focus({ preventScroll: true });
+        GAME.UI.gulir(judul);
+      });
+      langkah.append(tombol);
       if (selesai[indeks]) {
         langkah.classList.add("tahap-selesai");
         langkah.setAttribute("aria-label", teks + " selesai");

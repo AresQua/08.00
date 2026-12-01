@@ -50,3 +50,6 @@ Centang `[x]` setelah selesai dan teruji. Jangan loncat milestone.
 
 ## M10 — Poles animasi UI
 - [x] Haluskan transisi layar, respons tombol, HUD, progres cas, dialog, toast, dan penanda rute. Hormati preferensi kurangi animasi.
+
+## M11 — Gulir, pembuka, dan eksplorasi
+- [x] Gulir halus ke segmen, animasi tutup panel, pembuka cerita, serta titik peta yang bisa diperiksa.

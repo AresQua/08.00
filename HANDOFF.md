@@ -131,6 +131,14 @@ Buka `index.html?seed=8`, pilih **Buka Rutinitas**, colok powerbank, lalu mandi.
 
 Kedua mode lulus di Chrome headless lewat `file://` tanpa error console. Jalur seed 8 tetap menghasilkan `sempurna` pukul 07:53. Pengujian animasi pada HP fisik belum dilakukan.
 
+## Uji M11
+
+Buka `index.html?seed=8`. Layar kunci menampilkan pembuka dari data Rumah. Buka **Rutinitas**, pilih **Lain-lain**, lalu periksa gulir dan fokus judul. Buka **Tas** atau **Koleksi Ending** lalu tutup dengan tombol atau Escape. Panel keluar sebelum menghilang.
+
+Setelah berangkat, ketuk titik **Rumah** dan **Dome** di peta untuk membuka detail. Jam tidak berubah saat detail dibuka dan ditutup. Di Gerbang, ketuk tahapan untuk menggulir ke bagian terkait.
+
+Chrome headless lewat `file://` lulus dalam mode normal dan kurangi animasi. Kedua mode mencapai `sempurna` pukul 07:53. Uji memeriksa permintaan gulir halus, fokus, animasi penutupan, dan kedua titik peta. Uji sentuh untuk perubahan ini belum dilakukan.
+
 ## Masalah terbuka
 
 - Koleksi berbasis penyimpanan browser. Jika akses ditolak, koleksi hanya tersedia selama halaman terbuka.

@@ -20,10 +20,13 @@
   }
 
   function tampilkan(terkunci) {
-    kunci.hidden = !terkunci;
-    rutinitas.hidden = terkunci;
-    area.scrollTop = 0;
-    (terkunci ? buka : kembali).focus({ preventScroll: true });
+    const keluar = terkunci ? rutinitas : kunci;
+    GAME.UI.tutupHalus(keluar, () => {
+      kunci.hidden = !terkunci;
+      rutinitas.hidden = terkunci;
+      area.scrollTop = 0;
+      (terkunci ? buka : kembali).focus({ preventScroll: true });
+    });
   }
 
   function buatLayarKunci() {
@@ -32,7 +35,10 @@
     notif = elemen("ul", "rumah-notif");
     notif.setAttribute("aria-label", "Notifikasi");
     buka = tombol("rumah-buka", "Buka Rutinitas", () => tampilkan(false));
-    kunci.append(jam, notif, buka);
+    const { judul, teks } = GAME.fase.rumah.intro;
+    const cerita = elemen("section", "rumah-cerita");
+    cerita.append(elemen("h1", null, judul), elemen("p", null, teks));
+    kunci.append(jam, cerita, notif, buka);
   }
 
   function buatRutinitas() {
@@ -54,7 +60,16 @@
     panel.append(cas, elemen("h2", null, "Checklist tas"), checklist);
 
     daftar = elemen("div", "rumah-daftar");
-    rutinitas.append(header, panel, daftar);
+    const pintasan = elemen("nav", "rumah-pintasan");
+    pintasan.setAttribute("aria-label", "Pintasan rutinitas");
+    for (const [id, label] of Object.entries(grup)) {
+      pintasan.append(tombol(null, label, () => {
+        const target = daftar.querySelector("#rumah-grup-" + id + " h2");
+        target.focus({ preventScroll: true });
+        GAME.UI.gulir(target);
+      }));
+    }
+    rutinitas.append(header, pintasan, panel, daftar);
   }
 
   function renderKunci(state, fase, tampilan) {
@@ -121,7 +136,10 @@
     daftar.replaceChildren();
     for (const [id, label] of Object.entries(grup)) {
       const bagian = elemen("section", "rumah-grup");
-      bagian.append(elemen("h2", null, label));
+      bagian.id = "rumah-grup-" + id;
+      const judul = elemen("h2", null, label);
+      judul.tabIndex = -1;
+      bagian.append(judul);
       for (const entri of tampilan.filter(({ aksi }) => aksi.grup === id)) {
         const kartu = GAME.UI.kartuAksi(entri, onAksi);
         const tombolAksi = kartu.querySelector(".tombol-aksi");

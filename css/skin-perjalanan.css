@@ -169,3 +169,30 @@
     animation: none;
   }
 }
+
+.perjalanan-titik {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  translate: -50% -50%;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.perjalanan-titik::after {
+  content: "";
+  width: 24px;
+  height: 24px;
+  border: 1px dashed #075d60;
+  border-radius: 50%;
+  background: #fff3;
+}
+
+.perjalanan-titik:hover::after {
+  background: #fff8;
+}
+
+.titik-rumah { left: 12.5%; top: 67.78%; }
+.titik-dome { left: 80.83%; top: 33.33%; }
