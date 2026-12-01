@@ -1,4 +1,4 @@
-# SPEC.md — Jam 8 Tepat (judul sementara)
+# SPEC.md — 08:00
 
 ## 1. Konsep singkat
 Game puzzle berbasis pilihan. Pemain bangun **07:00**, konser vocaloid mulai **08:00**. Pemain harus menghemat waktu tapi tetap sampai **rapi, pantas, perlengkapan lengkap, tanpa barang tertinggal atau rusak**. Game selesai ketika pemain masuk ruangan konser (atau gagal/telat, lihat ending).

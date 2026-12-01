@@ -1,4 +1,4 @@
-Lanjutkan proyek "Jam 8 Tepat".
+Lanjutkan proyek "08:00".
 
 Baca ulang: AGENTS.md, HANDOFF.md, lalu bagian terkait di SPEC.md dan TASKS.md. Jangan mengandalkan ingatan sesi sebelumnya.
 

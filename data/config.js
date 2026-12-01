@@ -2,7 +2,7 @@
 window.GAME = window.GAME || {};
 
 GAME.config = {
-  judulSementara: "Jam 8 Tepat",
+  judulSementara: "08:00",
   menitMulai: 420,        // 07:00
   menitKonser: 480,       // 08:00
   menitBatasMasuk: 495,   // 08:15, gerbang tutup total

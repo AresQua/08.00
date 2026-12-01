@@ -1,4 +1,4 @@
-Kamu akan membangun game web "Jam 8 Tepat" di folder ini.
+Kamu akan membangun game web "08:00" di folder ini.
 
 Sebelum menulis kode apa pun, baca berurutan: AGENTS.md, SPEC.md, TASKS.md, HANDOFF.md, lalu semua file di folder data/.
 

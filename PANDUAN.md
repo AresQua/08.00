@@ -16,7 +16,7 @@ Untuk kamu (manusia), bukan untuk Codex.
 | `js/`, `css/`, `index.html` | Kosong/kerangka. Ini yang akan dibangun Codex |
 
 ## Langkah
-1. Taruh seluruh isi paket ini dalam satu folder proyek, misalnya `E:\Rasyid\Game\jam-8-tepat`.
+1. Taruh seluruh isi paket ini dalam satu folder proyek, misalnya `E:\Rasyid\Game\08-00`.
 2. Buka folder itu di VS Code, lalu buka Codex di sana.
 3. Sesi pertama: tempel isi `PROMPT_MULAI.txt`.
 4. Setiap sesi berikutnya: tempel isi `PROMPT_LANJUT.txt`.
