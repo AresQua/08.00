@@ -186,7 +186,7 @@
     const terpakai = hintTerpakai.has(state.fase);
     tombolHint.hidden = Boolean(state.akhir);
     tombolHint.disabled = terpakai || Boolean(state.akhir);
-    tombolHint.textContent = aktif ? "Hint aktif" : terpakai ? "Hint habis" : "Hint durasi";
+    tombolHint.textContent = aktif ? "Hint aktif" : terpakai ? "Hint habis" : "Hint";
   }
 
   function bukaHint() {

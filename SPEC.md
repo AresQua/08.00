@@ -143,7 +143,7 @@ Skin.unmount()
 **Transisi antar fase:** layar ringkasan singkat ("Fase 1 selesai. Pukul 07:23.") dengan animasi pergantian tema, lalu intro fase berikutnya.
 
 ### 8.3 Kartu aksi
-Durasi kartu tersembunyi secara default. Tombol **Hint durasi** menampilkan durasi selama 10 detik waktu nyata, sekali per fase dalam satu permainan. Jika fase berganti atau permainan berakhir lebih dulu, durasi langsung disembunyikan. Efek lain hanya tampil jika ada di `efekTerlihat`; sisanya tersembunyi dan terungkap setelah dijalankan. `petunjuk` tampil sebagai teks kecil/tombol "i". Aksi terkunci tampil redup dengan `alasanTerkunci`.
+Durasi kartu tersembunyi secara default. Tombol **Hint** menampilkan durasi selama 10 detik waktu nyata, sekali per fase dalam satu permainan. Jika fase berganti atau permainan berakhir lebih dulu, durasi langsung disembunyikan. Efek lain hanya tampil jika ada di `efekTerlihat`; sisanya tersembunyi dan terungkap setelah dijalankan. `petunjuk` tampil sebagai teks kecil/tombol "i". Aksi terkunci tampil redup dengan `alasanTerkunci`.
 
 ## 9. Struktur file
 ```

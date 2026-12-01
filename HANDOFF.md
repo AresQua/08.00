@@ -145,7 +145,7 @@ Buka `index.html?seed=10`, kemas tas dengan rapi, berangkat, dan pilih ojol. Di 
 
 ## Uji hint durasi
 
-Buka Rutinitas. Kartu aksi awalnya menyembunyikan durasi. Tekan **Hint durasi** dan tunggu 10 detik. Durasi hilang dan tombol menjadi **Hint habis**. Di Perjalanan dan Gerbang, jatah baru tersedia saat kartu aksi ditampilkan. Harga tidak ikut disembunyikan. Main ulang mengembalikan jatah semua fase. Langkah ini lulus di Chrome headless lewat file lokal.
+Buka Rutinitas. Kartu aksi awalnya menyembunyikan durasi. Tekan **Hint** dan tunggu 10 detik. Durasi hilang dan tombol menjadi **Hint habis**. Di Perjalanan dan Gerbang, jatah baru tersedia saat kartu aksi ditampilkan. Harga tidak ikut disembunyikan. Main ulang mengembalikan jatah semua fase. Langkah ini lulus di Chrome headless lewat file lokal.
 
 ## Masalah terbuka
 
