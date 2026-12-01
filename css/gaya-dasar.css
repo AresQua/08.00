@@ -1,0 +1,48 @@
+:root {
+  color-scheme: light;
+  --lebar-hp: 390px;
+  --tinggi-hp: 844px;
+  --warna-latar: #e9e7e2;
+  --warna-layar: #fffaf2;
+  --warna-panel: #fff;
+  --warna-teks: #252842;
+  --warna-garis: #ded8cf;
+  --jarak: 16px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  place-items: center;
+  background: var(--warna-latar);
+  color: var(--warna-teks);
+  font: 1rem system-ui, sans-serif;
+}
+
+.bingkai-hp {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(100%, var(--lebar-hp));
+  height: min(100vh, var(--tinggi-hp));
+  height: min(100dvh, var(--tinggi-hp));
+  overflow: hidden;
+  background: var(--warna-layar);
+}
+
+.area-skin {
+  overflow: auto;
+}
+
+@media (min-width: 430px) and (min-height: 880px) {
+  .bingkai-hp {
+    border: 1px solid var(--warna-garis);
+    border-radius: 26px;
+    box-shadow: 0 16px 48px #25284224;
+  }
+}

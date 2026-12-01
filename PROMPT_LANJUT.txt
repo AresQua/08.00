@@ -1,0 +1,9 @@
+Lanjutkan proyek "Jam 8 Tepat".
+
+Baca ulang: AGENTS.md, HANDOFF.md, lalu bagian terkait di SPEC.md dan TASKS.md. Jangan mengandalkan ingatan sesi sebelumnya.
+
+Kerjakan task BERIKUTNYA yang belum dicentang di TASKS.md (hanya satu task/milestone). Jangan menyentuh milestone lain.
+
+Di akhir sesi: centang task, perbarui HANDOFF.md (status, keputusan, masalah terbuka, langkah berikutnya), dan jelaskan cara mengujinya.
+
+Setelah task selesai dan teruji, buat satu git commit sesuai aturan di AGENTS.md.

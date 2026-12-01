@@ -1,0 +1,9 @@
+Kamu akan membangun game web "Jam 8 Tepat" di folder ini.
+
+Sebelum menulis kode apa pun, baca berurutan: AGENTS.md, SPEC.md, TASKS.md, HANDOFF.md, lalu semua file di folder data/.
+
+Patuhi AGENTS.md secara ketat (HTML/CSS/JS biasa, tanpa ES module, tanpa fetch file lokal, engine tanpa DOM, satu skin per fase, data hanya dari data/*.js).
+
+Tugasmu sesi ini: kerjakan HANYA task M0 dan M1 di TASKS.md. Setelah selesai, centang task, isi HANDOFF.md, dan jelaskan cara mengujinya (misalnya perintah yang bisa diketik di console browser).
+
+Jangan mengarang aksi, angka, atau teks ending di luar data/*.js. Jika ada yang ambigu, pilih opsi paling sederhana dan catat asumsinya di HANDOFF.md.
