@@ -78,7 +78,28 @@
 }
 
 .laci-tas::backdrop {
-  background: #25284280;
+  background-color: #25284280;
+}
+
+.laci-tas[data-menutup]::backdrop {
+  background-color: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .laci-tas::backdrop {
+    transition: background-color 200ms ease-out;
+  }
+
+  .laci-tas[data-menutup]::backdrop {
+    transition-duration: 170ms;
+    transition-timing-function: ease-in;
+  }
+
+  @starting-style {
+    .laci-tas[open]::backdrop {
+      background-color: transparent;
+    }
+  }
 }
 
 .laci-tas h2 {

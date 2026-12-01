@@ -93,10 +93,6 @@ button {
     animation: ui-laci-masuk var(--gerak-panel) var(--gerak-keluar) both;
   }
 
-  .laci-tas[open]::backdrop {
-    animation: ui-latar-masuk 200ms ease-out both;
-  }
-
   .toast:not(:empty) {
     animation: ui-toast 6500ms both;
   }
@@ -112,19 +108,8 @@ button {
   to { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes ui-latar-masuk {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
 @keyframes ui-toast {
   0% { opacity: 0; transform: translateY(8px); }
   4%, 96% { opacity: 1; transform: translateY(0); }
   100% { opacity: 0; transform: translateY(5px); }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .laci-tas[data-menutup]::backdrop {
-    animation: ui-latar-masuk 170ms ease-in reverse both;
-  }
 }
