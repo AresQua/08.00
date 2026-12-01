@@ -93,7 +93,7 @@ button {
     animation: ui-laci-masuk var(--gerak-panel) var(--gerak-keluar) both;
   }
 
-  .toast:not(:empty) {
+  .toast-isi {
     animation: ui-toast 6500ms both;
   }
 }
@@ -109,7 +109,7 @@ button {
 }
 
 @keyframes ui-toast {
-  0% { opacity: 0; transform: translateY(8px); }
-  4%, 96% { opacity: 1; transform: translateY(0); }
+  0% { opacity: 0; transform: translateY(12px); animation-timing-function: var(--gerak-keluar); }
+  5%, 96% { opacity: 1; transform: translateY(0); }
   100% { opacity: 0; transform: translateY(5px); }
 }

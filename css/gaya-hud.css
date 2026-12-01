@@ -116,16 +116,15 @@
   position: absolute;
   inset: auto 8px 100%;
   z-index: 1;
+}
+
+.toast-isi {
   max-height: 30vh;
   overflow: auto;
   border-radius: 10px;
   background: #303657;
   color: white;
   box-shadow: 0 4px 14px #25284230;
-}
-
-.toast:empty {
-  box-shadow: none;
 }
 
 .toast p {

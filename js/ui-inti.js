@@ -236,8 +236,9 @@
     clearTimeout(timerToast);
     toast.replaceChildren();
     if (!pesan.length) return;
-    void toast.offsetWidth;
-    toast.append(...pesan.map((teks) => elemen("p", teks)));
+    const isi = elemen("div", undefined, "toast-isi");
+    isi.append(...pesan.map((teks) => elemen("p", teks)));
+    toast.append(isi);
     timerToast = setTimeout(() => toast.replaceChildren(), 6500);
   }
 
