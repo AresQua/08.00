@@ -33,7 +33,7 @@ Centang `[x]` setelah selesai dan teruji. Jangan loncat milestone.
 - **Selesai jika:** Fase 2 bisa dimainkan dan transisi dari Fase 1 berjalan.
 
 ## M6 — Skin Gerbang
-- [ ] `js/skin/skin-gerbang.js` + `css/skin-gerbang.css` (dompet tiket + QR, stepper, grup chat, pemeriksaan tas).
+- [x] `js/skin/skin-gerbang.js` + `css/skin-gerbang.css` (dompet tiket + QR, stepper, grup chat, pemeriksaan tas).
 - **Selesai jika:** Fase 3 bisa dimainkan sampai `masuk_ruangan` dan ending tampil.
 
 ## M7 — Layar ending dan ringkasan

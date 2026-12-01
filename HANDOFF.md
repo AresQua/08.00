@@ -2,7 +2,7 @@
 
 ## Status terakhir
 
-- M0–M5 selesai diimplementasikan. Milestone berikutnya **M6**.
+- M0–M6 selesai diimplementasikan. Milestone berikutnya **M7**.
 - Data aksi, konfigurasi, dan teks ending tetap memakai berkas asli. `node tools/cek-data.js` melaporkan 37 aksi dan 0 peringatan.
 
 ## Keputusan yang sudah final
@@ -89,13 +89,24 @@ Kedua alur lulus di Chrome headless lewat `file://` tanpa error console.
 
 Kedua alur lulus di Chrome headless lewat `file://` tanpa error console. Alur KRL juga diuji dengan preferensi kurangi animasi.
 
+## Uji M6
+
+1. Buka `index.html?seed=8` dan mainkan jalur Uji M1 melalui kartu aksi. Setelah memilih ojol, pilih **Lanjut ke Gerbang** pada ringkasan fase.
+2. Dompet menunjukkan **HP mati**. Setelah memilih **Antre di jalur digital**, meter antrean penuh dan tahapan pindah ke **Cek tas**. Jika email panitia dibaca, daftar barang terlarang tampil.
+3. Pilih **Pemeriksaan tas oleh petugas**, **Colok HP ke powerbank**, lalu **Tunjukkan tiket dan kartu identitas**. QR muncul dengan status **Siap offline** dan tahapan maju ke **Masuk**.
+4. Pilih **Masuk ke ruangan konser**. Jalur M1 menampilkan judul ending **Tepat Waktu, Tepat Segalanya** pada 07:53.
+5. Ulangi dengan packing rapi dan ojol tanpa membaca email atau menyimpan tiket. Pilih antre reguler, cek tas, dan pakai powerbank. Dompet menunjukkan sinyal lemah sampai aksi **Coba buka tiket lewat internet** berhasil. Daftar barang terlarang tetap tersembunyi.
+
+Alur tiket offline dan online lulus di Chrome headless lewat `file://` tanpa error console.
+
 ## Masalah terbuka
 
-- Gerbang menampilkan judul fase sampai skin Gerbang dibuat.
+- Ending memakai tampilan judul yang sudah ada. Layar ending lengkap dikerjakan di M7.
 - Layout teruji melalui browser headless. Tampilan fisik pada HP belum diperiksa.
 
 ## Asumsi dan catatan teknis
 
+- QR adalah ilustrasi tiket dalam game. Antrean selesai dalam satu aksi engine, sehingga meter berpindah langsung dari kosong ke penuh. Daftar larangan diambil dari kalimat pertama email panitia.
 - Ringkasan berangkat ditutup lewat tombol lanjut. Penanda bergerak sebelum engine menjalankan aksi moda. Jeda visual ini tidak dihitung sebagai waktu permainan dan dilewati jika preferensi kurangi animasi aktif.
 - Pemain membuka dan bisa kembali ke layar kunci secara manual. Berpindah layar tidak memajukan jam. Notifikasi yang memiliki tautan menjalankan aksi sesuai data.
 - Cas dimulai setelah aksi colok selesai. Packing membatalkan cas yang masih berjalan saat aksi packing dimulai, sesuai petunjuk tentang powerbank yang dicabut sebelum penuh.
@@ -107,7 +118,7 @@ Kedua alur lulus di Chrome headless lewat `file://` tanpa error console. Alur KR
 
 ## Berikutnya
 
-- M6, skin Gerbang.
+- M7, layar ending dan ringkasan.
 
 ## Ide/pertanyaan
 
