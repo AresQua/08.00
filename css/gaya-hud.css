@@ -286,3 +286,42 @@
 .koleksi-terbuka .koleksi-siluet {
   background: #28655c;
 }
+
+.sinyal {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 15px;
+}
+
+.sinyal span {
+  width: 4px;
+  height: var(--tinggi-batang);
+  border: 1px solid #697087;
+  border-radius: 1px;
+}
+
+.sinyal span:nth-child(1) { --tinggi-batang: 5px; }
+.sinyal span:nth-child(2) { --tinggi-batang: 8px; }
+.sinyal span:nth-child(3) { --tinggi-batang: 11px; }
+.sinyal span:nth-child(4) { --tinggi-batang: 14px; }
+
+.sinyal[data-batang="1"] span:first-child,
+.sinyal[data-batang="3"] span:nth-child(-n + 3),
+.sinyal[data-batang="4"] span {
+  border-color: currentColor;
+  background: currentColor;
+}
+
+.sinyal-mati {
+  position: relative;
+}
+
+.sinyal-mati::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 2px;
+  background: currentColor;
+  transform: rotate(-35deg);
+}

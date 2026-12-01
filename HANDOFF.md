@@ -139,6 +139,10 @@ Setelah berangkat, ketuk titik **Rumah** dan **Dome** di peta untuk membuka deta
 
 Chrome headless lewat `file://` lulus dalam mode normal dan kurangi animasi. Kedua mode mencapai `sempurna` pukul 07:53. Uji memeriksa permintaan gulir halus, fokus, animasi penutupan, dan kedua titik peta. Uji sentuh untuk perubahan ini belum dilakukan.
 
+## Uji indikator sinyal
+
+Buka `index.html?seed=10`, kemas tas dengan rapi, berangkat, dan pilih ojol. Di Gerbang, antre reguler, periksa tas, lalu pakai powerbank. Coba buka tiket online dua kali. Percobaan pertama tetap nol batang dan percobaan kedua mengisi satu batang. Tiket offline tidak mengubah indikator. Alur lulus di Chrome headless tanpa error console.
+
 ## Masalah terbuka
 
 - Koleksi berbasis penyimpanan browser. Jika akses ditolak, koleksi hanya tersedia selama halaman terbuka.
@@ -153,7 +157,7 @@ Chrome headless lewat `file://` lulus dalam mode normal dan kurangi animasi. Ked
 - Efek yang memaksa ending mendapat prioritas. Pada aksi masuk, kelengkapan tiket dan ID dievaluasi sebelum batas jam sesuai urutan ending di SPEC. Pada aksi lain, batas jam diperiksa sebelum fase berikutnya atau jalan buntu.
 - `GAME.Engine.daftarAksi()` mengembalikan entri `{ aksi, tersedia, alasan }`. `GAME.Engine.jalankan(id)` mengembalikan `{ ok, state, peristiwa }` ketika berhasil dan `{ ok, alasan, state }` ketika terkunci. `GAME.Engine.state()` membaca state aktif. ID ending tersimpan di `state.akhir`.
 - Daftarkan skin dengan `GAME.Skin.daftar(id, skin)`. Router memanggil `mount(container, { onAksi })`, `render(state, fase, tampilan)`, dan `unmount()`. Skin dapat memakai `GAME.UI.kartuAksi(entri, onAksi)`.
-- Status bar menampilkan indikator **Sinyal** saat HP menyala dan **HP mati** saat baterai habis. State engine belum menyimpan tingkat sinyal terpisah.
+- Status bar menampilkan empat batang di Rumah dan tiga di Perjalanan sebagai indikator visual. Di Dome, indikator memakai hasil cari sinyal dari engine: nol sebelum berhasil, satu setelah tiket online terbuka. Saat baterai nol, indikator dicoret.
 - Penyetelan M9 mengurangi peluang macet ojol, macet mobil, kereta telat, dan antre panjang serta menaikkan peluang sinyal dome. Durasi tetap mengikuti data aksi.
 
 ## Berikutnya

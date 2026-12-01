@@ -138,10 +138,28 @@
     node.animate([{ opacity: 0.55 }, { opacity: 1 }], { duration: 230, easing: "ease-out" });
   }
 
+  function renderSinyal(state) {
+    let batang = 0;
+    let label = "HP mati";
+    if (state.hpBaterai > 0) {
+      if (state.fase === "gerbang") {
+        batang = state.flag.tiketTampil ? 1 : 0;
+        label = batang ? "Sinyal Dome lemah, satu batang" : "Sinyal Dome terlalu lemah";
+      } else {
+        batang = state.fase === "rumah" ? 4 : 3;
+        label = state.fase === "rumah" ? "Sinyal kuat di Rumah" : "Sinyal tersedia selama Perjalanan";
+      }
+    }
+    sinyal.dataset.batang = batang;
+    sinyal.classList.toggle("sinyal-mati", state.hpBaterai === 0);
+    sinyal.setAttribute("aria-label", label);
+    sinyal.title = label;
+  }
+
   function renderStatus(state) {
     perbaruiAngka(jam, formatJam(state.menit));
     jam.dateTime = jam.textContent;
-    sinyal.textContent = state.hpBaterai === 0 ? "HP mati" : "Sinyal";
+    renderSinyal(state);
     perbaruiAngka(baterai, "Baterai " + state.hpBaterai + "%");
     const selisih = config.menitKonser - state.menit;
     const mulai = formatJam(config.menitKonser);
