@@ -193,6 +193,14 @@
     if (!area.querySelector(".tombol-aksi")?.getClientRects().length) return;
     hintTerpakai.add(state.fase);
     area.classList.add("hint-durasi-aktif");
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (const durasi of area.querySelectorAll(".durasi-aksi")) {
+        durasi.animate([
+          { opacity: 0, transform: "translateY(-5px)" },
+          { opacity: 1, transform: "translateY(0)" }
+        ], { duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+      }
+    }
     renderHint(state);
     timerHint = setTimeout(() => {
       sembunyikanHint();
