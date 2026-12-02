@@ -43,7 +43,11 @@
       rincian.push(label + " " + tanda + angka + satuan);
     }
 
-    kartu.append(tombol, elemen("p", aksi.durasi + " menit", "rincian-aksi durasi-aksi"));
+    const kepala = elemen("div", undefined, "kartu-kepala");
+    const durasi = elemen("div", undefined, "lipatan-durasi");
+    durasi.append(elemen("p", aksi.durasi + " menit", "rincian-aksi durasi-aksi"));
+    kepala.append(tombol, durasi);
+    kartu.append(kepala);
     if (rincian.length) kartu.append(elemen("p", rincian.join(" · "), "rincian-aksi"));
     if (aksi.deskripsi) kartu.append(elemen("p", aksi.deskripsi));
     if (aksi.petunjuk) kartu.append(elemen("p", aksi.petunjuk, "petunjuk-aksi"));
@@ -193,19 +197,13 @@
     if (!area.querySelector(".tombol-aksi")?.getClientRects().length) return;
     hintTerpakai.add(state.fase);
     area.classList.add("hint-durasi-aktif");
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      for (const durasi of area.querySelectorAll(".durasi-aksi")) {
-        durasi.animate([
-          { opacity: 0, transform: "translateY(-5px)" },
-          { opacity: 1, transform: "translateY(0)" }
-        ], { duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
-      }
-    }
     renderHint(state);
+    const transisi = getComputedStyle(area.querySelector(".lipatan-durasi")).transitionDuration;
+    const jedaTutup = Number.parseFloat(transisi) * 1000;
     timerHint = setTimeout(() => {
       sembunyikanHint();
       renderHint(Engine.state());
-    }, 10000);
+    }, 10000 - jedaTutup);
   }
 
   function render(state) {

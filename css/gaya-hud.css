@@ -353,12 +353,43 @@
   transform: rotate(-35deg);
 }
 
-.durasi-aksi {
-  display: none;
+.lipatan-durasi {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+}
+
+.lipatan-durasi .durasi-aksi {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.durasi-aksi::before {
+  content: "";
+  display: block;
+  height: 6px;
+}
+
+.hint-durasi-aktif .lipatan-durasi {
+  grid-template-rows: 1fr;
+  visibility: visible;
 }
 
 .hint-durasi-aktif .durasi-aksi {
-  display: block;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lipatan-durasi {
+    transition: grid-template-rows 260ms var(--gerak-keluar), visibility 260ms;
+  }
+
+  .lipatan-durasi .durasi-aksi {
+    transition: opacity 180ms ease, transform 260ms var(--gerak-keluar);
+  }
 }
 
 .hud-tindakan {
