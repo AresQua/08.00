@@ -155,6 +155,14 @@ button {
   object-fit: cover;
 }
 
+.menu-versi {
+  margin: 8px 0 0;
+  color: #c0d4df;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+}
+
 .menu-mulai {
   min-width: 150px;
   padding: 10px 24px;
