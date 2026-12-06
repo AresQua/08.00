@@ -31,6 +31,16 @@ GAME.ending = {
     id: "sempurna", tipe: "berhasil",
     judul: "Tepat Waktu, Tepat Segalanya",
     teks: "Rapi, segar, lengkap, dan masih punya waktu untuk menarik napas. Ketika lampu meredup dan lagu pembuka mengalun, tidak ada satu pun yang tertinggal di rumah maupun di jalan. Kamu mengangkat lightstick-mu, dan semuanya terasa benar."
+  },
+  before_everyone: {
+    id: "before_everyone", tipe: "berhasil", rahasia: true,
+    judul: "Before Everyone",
+    teks: "Kamu tiba di dalam dome jauh sebelum keramaian memenuhi lorong. Kursi-kursi masih lengang, udara dingin terasa tenang, dan dari balik panggung terdengar alunan singkat soundcheck yang menggema pelan di ruang kosong. Keputusanmu untuk tidur lebih awal tadi malam memberimu pagi yang jarang bisa dinikmati siapa pun — rapi, lengkap, dan sempat menyaksikan venue bersiap sebelum konser dimulai."
+  },
+  just_one_more: {
+    id: "just_one_more", tipe: "gagal", rahasia: true,
+    judul: "Just One More",
+    teks: "Gerbang sudah tertutup rapat ketika semuanya akhirnya terlambat. Di kepalamu masih terngiang satu kalimat yang terus kamu ulang tadi malam: satu lagu lagi. Kamu mengejar skor yang lebih tinggi sampai lupa bahwa panggung yang paling ingin kamu tonton ada di sini, pagi ini. Dari luar dinding dome, gema musik pembuka terdengar samar — sebuah pengingat tentang ambisi kecil yang mengalahkan rencana besar."
   }
 };
 

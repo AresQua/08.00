@@ -8,7 +8,7 @@
   };
   const skins = Object.create(null);
   let area, jam, sinyal, baterai, sisa, meter, tas, isiTas, toast, selisihWaktu;
-  let statusBarEl, hudEl;
+  let menuEl, tombolEncoreEl, statusBarEl, hudEl;
   let skinAktif, faseAktif, timerToast, tombolHint, timerHint, timerSelisih;
   const hintTerpakai = new Set();
 
@@ -126,13 +126,15 @@
     const tindakan = elemen("div", undefined, "ending-tindakan");
     const lagi = elemen("button", "Main lagi");
     const ulang = elemen("button", "Ulangi seed ini");
-    lagi.type = ulang.type = "button";
+    const keMenu = elemen("button", "Menu utama");
+    lagi.type = ulang.type = keMenu.type = "button";
     lagi.addEventListener("click", () => {
       const seed = GAME.RNG.pilihSeed(undefined, "");
       mainUlang(seed === state.seed ? (seed + 1) >>> 0 : seed);
     });
     ulang.addEventListener("click", () => mainUlang(state.seed));
-    tindakan.append(lagi, ulang);
+    keMenu.addEventListener("click", kembaliKeMenu);
+    tindakan.append(lagi, ulang, keMenu);
     layar.append(tindakan);
     area.replaceChildren(layar);
     judul.focus({ preventScroll: true });
@@ -457,14 +459,134 @@
     skinAktif = GAME.PrologSkin;
   }
 
+  function perbaruiTombolEncore() {
+    if (!tombolEncoreEl) return;
+    tombolEncoreEl.hidden = !GAME.Penyimpanan.baca().encoreTerbuka;
+  }
+
+  function kembaliKeMenu() {
+    clearTimeout(timerToast);
+    toast.replaceChildren();
+    tampilkanSelisihWaktu(0);
+    sembunyikanHint();
+    skinAktif?.unmount();
+    skinAktif = undefined;
+    faseAktif = undefined;
+    area.replaceChildren();
+    area.hidden = true;
+    statusBarEl.hidden = true;
+    hudEl.hidden = true;
+    perbaruiTombolEncore();
+    menuEl.hidden = false;
+    menuEl.querySelector(".menu-mulai")?.focus({ preventScroll: true });
+  }
+
+  // Encore Mode: bebas memilih chart tanpa memengaruhi Engine, seed, cerita, atau koleksi ending.
+  function bukaEncore() {
+    if (!GAME.Penyimpanan.baca().encoreTerbuka || !GAME.RhythmSkin) return;
+    clearTimeout(timerToast);
+    toast.replaceChildren();
+    sembunyikanHint();
+    skinAktif?.unmount();
+    skinAktif = undefined;
+    faseAktif = "encore";
+
+    menuEl.hidden = true;
+    statusBarEl.hidden = true;
+    hudEl.hidden = true;
+    area.hidden = false;
+    area.scrollTop = 0;
+
+    function tampilkanPilihStage() {
+      GAME.RhythmSkin.unmount();
+      skinAktif = undefined;
+      const layar = elemen("section", undefined, "skin-prolog");
+      const isi = elemen("div", undefined, "prolog-layar");
+      const lencana = elemen("p", "Encore Mode", "prolog-lencana");
+      const judul = elemen("h1", "Pilih Tingkat Kesulitan", "prolog-judul");
+      judul.tabIndex = -1;
+      const teks = elemen("p", "Main bebas tanpa memengaruhi cerita, seed, atau koleksi ending.", "prolog-teks");
+
+      const daftar = elemen("div", undefined, "prolog-aksi");
+      for (const stage of config.prolog.urutanStage) {
+        const btn = elemen("button", stage, "prolog-btn prolog-btn-utama");
+        btn.type = "button";
+        btn.addEventListener("click", () => mainkanEncore(stage));
+        daftar.append(btn);
+      }
+      const btnKembali = elemen("button", "Kembali ke Menu", "prolog-btn");
+      btnKembali.type = "button";
+      btnKembali.addEventListener("click", kembaliKeMenu);
+      daftar.append(btnKembali);
+
+      isi.append(lencana, judul, teks, daftar);
+      layar.append(isi);
+      area.replaceChildren(layar);
+      judul.focus({ preventScroll: true });
+    }
+
+    function tampilkanHasilEncore(stage, hasil) {
+      GAME.RhythmSkin.unmount();
+      skinAktif = undefined;
+      const layar = elemen("section", undefined, "skin-prolog");
+      const isi = elemen("div", undefined, "prolog-layar");
+      const lencana = elemen("p", "Encore · " + stage + (hasil.clear ? " · Clear" : " · Gagal"), "prolog-lencana");
+      const skor = elemen("h1", String(hasil.skor), "prolog-skor-hasil");
+      skor.tabIndex = -1;
+
+      const stat = elemen("dl", undefined, "prolog-statistik");
+      for (const [label, nilai] of [
+        ["Akurasi", hasil.akurasi.toFixed(1) + "%"],
+        ["Max Combo", hasil.maxCombo + "x"],
+        ["Perfect", String(hasil.perfect)],
+        ["Good", String(hasil.good)],
+        ["Miss", String(hasil.miss)]
+      ]) {
+        const div = elemen("div");
+        div.append(elemen("dt", label), elemen("dd", nilai));
+        stat.append(div);
+      }
+
+      const aksi = elemen("div", undefined, "prolog-aksi");
+      const btnUlang = elemen("button", "Main Lagi", "prolog-btn prolog-btn-utama");
+      btnUlang.type = "button";
+      btnUlang.addEventListener("click", () => mainkanEncore(stage));
+      const btnStage = elemen("button", "Pilih Stage", "prolog-btn");
+      btnStage.type = "button";
+      btnStage.addEventListener("click", tampilkanPilihStage);
+      const btnMenu = elemen("button", "Kembali ke Menu", "prolog-btn");
+      btnMenu.type = "button";
+      btnMenu.addEventListener("click", kembaliKeMenu);
+      aksi.append(btnUlang, btnStage, btnMenu);
+
+      isi.append(lencana, skor, stat, aksi);
+      layar.append(isi);
+      area.replaceChildren(layar);
+      skor.focus({ preventScroll: true });
+    }
+
+    function mainkanEncore(stage) {
+      area.replaceChildren();
+      skinAktif = GAME.RhythmSkin;
+      GAME.RhythmSkin.mount(area, {
+        stage,
+        modeDev: false,
+        onSelesai: (hasil) => tampilkanHasilEncore(stage, hasil),
+        onKeluarTeknis: () => tampilkanPilihStage()
+      });
+    }
+
+    tampilkanPilihStage();
+  }
+
   function mulaiPermainan(seed, hasilProlog) {
     hintTerpakai.clear();
     sembunyikanHint();
     const state = Engine.baru(seed, hasilProlog);
     GAME.Penyimpanan.rekam(state);
 
-    // Jika bangun lewat 08:15, tampilkan narasi bangun dulu sebelum ending gerbang_tutup (tanpa aksi pagi).
-    if (state.prolog && state.akhir === "gerbang_tutup") {
+    // Jika bangun lewat 08:15, tampilkan narasi bangun dulu sebelum ending gerbang_tutup/just_one_more (tanpa aksi pagi).
+    if (state.prolog && (state.akhir === "gerbang_tutup" || state.akhir === "just_one_more")) {
       tampilkanNarasiBangunLewat(state);
       return;
     }
@@ -475,6 +597,8 @@
 
   function mulai(root) {
     area = root.querySelector(".area-skin");
+    menuEl = root.querySelector(".menu-depan");
+    tombolEncoreEl = root.querySelector(".menu-encore");
     statusBarEl = root.querySelector(".status-bar");
     hudEl = root.querySelector(".hud");
     jam = root.querySelector(".status-bar time");
@@ -501,10 +625,15 @@
     }
     for (const dialog of root.querySelectorAll(".laci-tas")) pasangTutupDialog(dialog);
     pasangKoleksi(root);
-    const menu = root.querySelector(".menu-depan");
-    menu.querySelector(".menu-mulai").addEventListener("click", () => {
-      tutupHalus(menu, () => {
-        menu.hidden = true;
+    perbaruiTombolEncore();
+    if (tombolEncoreEl) {
+      tombolEncoreEl.addEventListener("click", () => {
+        tutupHalus(menuEl, () => bukaEncore());
+      });
+    }
+    menuEl.querySelector(".menu-mulai").addEventListener("click", () => {
+      tutupHalus(menuEl, () => {
+        menuEl.hidden = true;
         if (GAME.PrologSkin) {
           mulaiProlog();
         } else {

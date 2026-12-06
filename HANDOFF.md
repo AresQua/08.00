@@ -2,12 +2,11 @@
 
 ## Status terakhir
 
-- **M14 (Prolog, hidden skip dan narasi pagi)** selesai dan lulus seluruh pengujian terotomasi serta regresi M12, M13, dan V1.0.
-- Tombol **Mulai** di menu utama serta **Main lagi** / **Ulangi seed ini** pada layar ending kini melalui prolog malam `22:30` (`js/skin/skin-prolog.js` + `css/skin-prolog.css`).
-- Hidden Skip (`"Tidur saja..."`) hanya muncul setelah 15 detik layar aktif terlihat tanpa Play (berhenti saat tab tersembunyi, dibersihkan saat keluar/Play, tanpa suara/countdown/label secret/perubahan fokus). Memilih tidur membuka adegan pagi eksklusif *Before the Sunrise* (`05:30`, alarm aktif).
-- Jam malam tampil **hanya** pada status bar HP (`22:30` + `30` menit per attempt sah selesai, modulo `1440`), HUD pagi disembunyikan selama prolog, kartu hasil bebas jam cerita/penalti, dan `Engine.baru(seed, hasilProlog)` dipanggil sekali setelah transisi tidur.
-- Layar kunci Rumah (`js/skin/skin-rumah.js`) kini memakai `GAME.Prolog.narasiPagi(state.prolog)` untuk jam bangun, status alarm aktual (`aktif` vs `Tidak ada alarm terpasang`), serta narasi retry di pagi hari; bangun lewat `08:15` menampilkan layar narasi bangun terlebih dahulu sebelum layar ending `gerbang_tutup` tanpa menjalankan aksi pagi.
-- Menunggu persetujuan pemilik sebelum melanjutkan ke M15.
+- **M15 (Secret dan Encore)** selesai dan lulus seluruh pengujian terotomasi serta regresi M13 dan V1.0.
+- Secret ending `before_everyone` (khusus secret skip `05:30`, masuk `<= 07:30`, tiket/ID valid, 0 masalah; narasi soundcheck tanpa backstage) dan `just_one_more` (5 percobaan sah + `>= 1` retry + gerbang tutup, tidak mengganti `ditolak`) sudah terpasang di `data/ending.js`, `js/ending.js`, dan `js/engine.js` tanpa mengubah baseline V1.0.
+- `js/penyimpanan.js` diperluas secara kompatibel ke belakang dengan field `encoreTerbuka` (terbuka setelah clear `Extreme >= 50%` pada prolog) dan aman saat `localStorage` ditolak.
+- **Encore Mode** terisolasi penuh di `js/ui-inti.js` dan `index.html`: tombol **Encore** tersembunyi sebelum terbuka, bebas memilih `Normal`/`Hard`/`Extreme`, tidak mengubah `Engine`, `seedTerakhir`, atau koleksi `ending`, serta kembali ke menu dengan aman. Label versi menu masih `V1.0` hingga M16.
+- Menunggu persetujuan pemilik sebelum melanjutkan ke M16.
 
 ## Keputusan yang sudah final
 
@@ -222,6 +221,32 @@ Hasil pengujian aktual terotomasi (Node.js `v26.13.1`):
 6. **Regresi M13 & integritas `index.html`**: seluruh acceptance tests M13 lulus, 24 skrip di `index.html` valid sintaks, `0` penggunaan `fetch()`, `skin-prolog.css` & `skin-prolog.js` terhubung berurutan, dan label versi `V1.0` tetap utuh.
 7. **Catatan keterbatasan (jujur):** Uji interaktif penuh pada perangkat mobile/browser fisik belum dilakukan dalam sesi ini.
 
+## Uji M15
+
+Hasil pengujian aktual terotomasi (Node.js `v26.13.1`):
+1. `node tools/cek-data.js`: `OK`, `37` aksi, `0` peringatan, jalur sempurna `53 menit -> selesai 7:53`.
+2. `node tools/cek-chart-draft.js`: `0 kesalahan struktur. Belum playtest.`
+3. **Secret ending `before_everyone`**:
+   - Jalur kelayakan: secret skip (`05:30`) + jalur sempurna tiba pukul `06:23` (`383 <= 450`, slack `67` menit) → `before_everyone`.
+   - Batas `07:30` (`450`) → `before_everyone`; `07:31` (`451`) → jatuh ke `sempurna`.
+   - Ada 1 masalah (`kerapian <= 3`) meski `<= 07:30` → jatuh ke `aman`.
+   - Non-skip (`Normal 35%`, bangun `06:30`, masuk `07:23`) → `sempurna` (bukan `before_everyone`).
+   - Tiket/ID tidak valid → tetap `ditolak`.
+   - Teks menyebut `soundcheck` dan tidak menjanjikan akses `backstage`.
+4. **Secret ending `just_one_more`**:
+   - 5 attempt sah + 2 retry bangun `08:30` (`510 > 495`) → `Engine.baru` langsung `just_one_more`.
+   - 5 attempt sah akurasi rendah (bangun `07:30`) lalu melewati `08:15` saat aksi pagi → `just_one_more`.
+   - 5 attempt + `>= 1` retry namun tiket/ID tidak valid → tetap `ditolak` (tidak diganti `just_one_more`).
+   - 3 attempt (bukan 5) atau baseline V1.0 yang lewat `08:15` → tetap `gerbang_tutup`.
+5. **Penyimpanan kompatibel, Encore unlock, & `localStorage` ditolak**:
+   - Data V1.0 lama `{ ending: ["sempurna", "aman"], seedTerakhir: 42 }` tanpa `encoreTerbuka` dimuat utuh dengan `encoreTerbuka: false`.
+   - Extreme selesai `< 50%` (`49.99%`) tidak membuka Encore; Extreme clear `>= 50%` membuka `encoreTerbuka: true` dan persisten setelah dimuat ulang.
+   - Saat `localStorage` melempar `SecurityError`, tidak ada error dan koleksi + status Encore tetap berfungsi di memori.
+6. **Isolasi Encore Mode & koleksi tidak membocorkan secret**:
+   - Tombol `.menu-encore` bertanda `hidden` di `index.html` sebelum terbuka; ending rahasia (`rahasia: true`) tampil sebagai `"???"` tanpa judul/syarat sebelum ditemukan.
+   - Menjalankan sesi rhythm di Encore tidak mengubah `Engine.state()`, `seedTerakhir`, maupun daftar `ending`.
+   - Regresi baseline V1.0 (`Engine.baru(8)` sempurna menit `473`) dan seluruh acceptance tests M13 lulus.
+
 ## Masalah terbuka
 
 - Koleksi berbasis penyimpanan browser. Jika akses ditolak, koleksi hanya tersedia selama halaman terbuka.
@@ -249,7 +274,7 @@ Hasil pengujian aktual terotomasi (Node.js `v26.13.1`):
 
 ## Berikutnya
 
-- **M15 — Secret dan Encore** (menunggu persetujuan pemilik sebelum mulai).
+- **M16 — Balancing, regresi, rilis** (menunggu persetujuan pemilik sebelum mulai).
 
 ## Ide/pertanyaan
 

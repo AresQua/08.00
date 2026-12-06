@@ -250,6 +250,9 @@
             return;
           }
           sesi = catat.sesi;
+          if (stage === config.prolog.urutanStage[config.prolog.urutanStage.length - 1] && hasilRhythm.clear) {
+            GAME.Penyimpanan?.bukaEncore?.();
+          }
           perbaruiJamMalam();
           tampilkanHasil(hasilRhythm, catat.opsi);
         },

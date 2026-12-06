@@ -67,7 +67,8 @@ GAME.config = {
     penaltiRetryMenit: 15,        // +15 menit per retry sah selesai
     penaltiExtremeMenit: 10,      // +10 menit jika Extreme selesai
     menitBangunMaks: 510,         // clamp 08:30
-    minAttemptLupaAlarm: 2        // lupa alarm jika kategori tinggi && attempt >= 2
+    minAttemptLupaAlarm: 2,       // lupa alarm jika kategori tinggi && attempt >= 2
+    menitBatasBeforeEveryone: 450 // 07:30, batas masuk secret ending before_everyone
   },
 
   // Konstanta rhythm game & renderer Canvas 2D (V1.1, dipakai mulai M13).

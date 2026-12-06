@@ -67,7 +67,7 @@ Centang `[x]` setelah selesai dan teruji. Jangan loncat milestone.
 - **Selesai jika:** uji 14.9/15 detik, tab hide, timer cleanup, tidak ada jam/penalti pada hasil, tampilan jam HP tiap attempt, semua contoh resolusi, batas gerbang, restart, koleksi lama, dan mobile/`file://` lulus.
 
 ## M15 — Secret dan Encore
-- [ ] Implementasikan secret ending `before_everyone` dan `just_one_more` sesuai prioritas `SPEC.md`; cek kelayakan jalur tanpa mengubah baseline diam-diam; Encore Mode terbuka setelah clear `Extreme` (>= 50%) di prolog, penyimpanan `js/penyimpanan.js` tetap kompatibel, mode bebas terisolasi tanpa mengubah seed/cerita/koleksi, menu kembali aman.
+- [x] Implementasikan secret ending `before_everyone` dan `just_one_more` sesuai prioritas `SPEC.md`; cek kelayakan jalur tanpa mengubah baseline diam-diam; Encore Mode terbuka setelah clear `Extreme` (>= 50%) di prolog, penyimpanan `js/penyimpanan.js` tetap kompatibel, mode bebas terisolasi tanpa mengubah seed/cerita/koleksi, menu kembali aman.
 - **Selesai jika:** uji persistensi, `localStorage` ditolak, secret tidak bocor sebelum ditemukan, dan mode bebas tidak mengubah seed/ending lulus.
 
 ## M16 — Balancing, regresi, rilis

@@ -47,9 +47,9 @@
       });
     }
 
-    // Bangun lewat batas masuk (08:15) langsung gerbang_tutup; 08:15 tepat ikut aturan lama.
+    // Bangun lewat batas masuk (08:15) langsung gerbang_tutup (atau just_one_more); 08:15 tepat ikut aturan lama.
     if (state.menit > config.menitBatasMasuk) {
-      state.akhir = "gerbang_tutup";
+      state.akhir = GAME.Ending?.idGerbangTutup ? GAME.Ending.idGerbangTutup(state) : "gerbang_tutup";
     } else {
       periksaJalanBuntu();
     }
@@ -175,7 +175,7 @@
       if (aksi.penutupGame) {
         state.akhir = GAME.Ending.evaluasi(state);
       } else if (state.menit > config.menitBatasMasuk) {
-        state.akhir = "gerbang_tutup";
+        state.akhir = GAME.Ending?.idGerbangTutup ? GAME.Ending.idGerbangTutup(state) : "gerbang_tutup";
       } else {
         if (aksi.penutupFase) {
           state.fase = config.urutanFase[config.urutanFase.indexOf(state.fase) + 1];
