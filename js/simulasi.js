@@ -152,6 +152,11 @@
       }
     }
 
+    if (GAME.rhythmCharts && GAME.RhythmEngine) {
+      const cekChart = GAME.RhythmEngine.periksaChart(GAME.rhythmCharts);
+      if (!cekChart.ok) peringatan.push("rhythmCharts — " + cekChart.alasan);
+    }
+
     if (peringatan.length === 0) console.log("OK");
     else peringatan.forEach((pesan) => console.warn(pesan));
     return { ok: peringatan.length === 0, peringatan };

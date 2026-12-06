@@ -178,16 +178,17 @@ tools/
   cek-data.js                        (pemeriksa data game: node tools/cek-data.js)
   cek-chart-draft.js                 (pemeriksa struktur chart & hash audio: node tools/cek-chart-draft.js)
 js/
-  rng.js  kondisi.js  prolog.js  engine.js  ending.js  penyimpanan.js  ui-inti.js  app.js  simulasi.js
-  (M13+: rhythm-engine.js, adapter audio/input, renderer Canvas 2D)
+  rng.js  kondisi.js  prolog.js  engine.js  ending.js
+  rhythm-engine.js  rhythm-renderer.js  rhythm-adapter.js
+  penyimpanan.js  ui-inti.js  app.js  simulasi.js
 js/skin/
-  skin-rumah.js  skin-perjalanan.js  skin-gerbang.js
-  (M13–M14: skin-rhythm.js / skin-prolog.js)
+  skin-rumah.js  skin-perjalanan.js  skin-gerbang.js  skin-rhythm.js
+  (M14: skin-prolog.js)
 css/
-  gaya-dasar.css  gaya-hud.css  skin-rumah.css  skin-perjalanan.css  skin-gerbang.css
-  (M13–M14: skin-rhythm.css / skin-prolog.css)
+  gaya-dasar.css  gaya-hud.css  skin-rumah.css  skin-perjalanan.css  skin-gerbang.css  skin-rhythm.css
+  (M14: skin-prolog.css)
 ```
-Urutan `<script>` di `index.html` (M12): `data/*` (tanpa `rhythm-charts.js`) lalu `rng`, `kondisi`, `prolog`, `engine`, `ending`, `simulasi`, `penyimpanan`, `ui-inti`, `skin/*`, `app`. Pada M13, `data/rhythm-charts.js` dimuat sebelum modul rhythm engine.
+Urutan `<script>` di `index.html` (M13): `data/*` (termasuk `data/rhythm-charts.js`) lalu `rng`, `kondisi`, `prolog`, `engine`, `ending`, `rhythm-engine`, `rhythm-renderer`, `rhythm-adapter`, `simulasi`, `penyimpanan`, `ui-inti`, `skin/*`, `app`.
 
 ## 10. Penyimpanan
 `js/penyimpanan.js` menyimpan: ending yang sudah ditemukan (untuk layar "Koleksi Ending") dan seed terakhir. Tidak menyimpan progres di tengah permainan (game pendek).

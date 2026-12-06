@@ -2,10 +2,11 @@
 
 ## Status terakhir
 
-- **M12 (V1.1 — The Night Before)** selesai dan lulus seluruh pengujian logika/data. `AGENTS.md`, `SPEC.md`, dan `TASKS.md` root sudah disinkronkan dengan paket `update/V1.1/` termasuk kontrak arsitektur hybrid **HTML DOM/CSS + Canvas 2D** (`RENDERER_ARCHITECTURE.md`) dan kontrak draft chart (`CHART_ANALYSIS.md`).
-- `data/config.js` memuat konfigurasi `prolog` dan `rhythm`; `js/prolog.js` (`GAME.Prolog`) menyediakan resolusi prolog murni tanpa DOM; `js/engine.js` mendukung `Engine.baru(seed, hasilProlog)` tervalidasi dengan baseline `Engine.baru(seed)` tetap `07:00` (420). Belum ada perubahan UI, skin, menu, versi `V1.0`, atau pemuatan `data/rhythm-charts.js` di `index.html`.
-- `node tools/cek-data.js` melaporkan `37` aksi, `0` peringatan, jalur sempurna `53` menit (`7:53`). `node tools/cek-chart-draft.js` melaporkan `0 kesalahan struktur. Belum playtest.`
-- M0–M11 V1.0 tetap utuh. Menunggu persetujuan pemilik sebelum melanjutkan ke M13.
+- **M13 (Audio, analisis dan rhythm MVP)** selesai dan lulus seluruh acceptance tests terotomasi (judgment murni, renderer Canvas 2D, adapter audio/input, checker chart, dan regresi V1.0/M12).
+- Modul baru M13: `js/rhythm-engine.js` (`GAME.RhythmEngine`, murni tanpa DOM/Canvas/audio/timer), `js/rhythm-renderer.js` (`GAME.RhythmRenderer`, satu Canvas 2D dengan DPR clamp maks `2` & culling rentang terlihat), `js/rhythm-adapter.js` (`GAME.RhythmAdapter`, `HTMLAudioElement` lokal tanpa `fetch()` + input `D/F/J/K` & multitouch `pointerId`/`pointercancel`), serta skin terpisah `js/skin/skin-rhythm.js` + `css/skin-rhythm.css`.
+- `data/rhythm-charts.js` dan modul M13 kini terhubung di `index.html`. Alur menu utama V1.0 (`Mulai`, versi `V1.0`) tidak diubah; mode uji/playtest M13 dapat dibuka lewat `index.html?rhythm=Normal` (`Hard` / `Extreme`) termasuk kalibrasi offset (`-200..+200 ms`) dan pemilih segmen (`0:00`, `0:45`, `1:30`, `2:10`).
+- `node tools/cek-data.js` melaporkan `37` aksi, `0` peringatan; `node tools/cek-chart-draft.js` melaporkan `0 kesalahan struktur. Belum playtest.` Status draft chart tetap `draft-unplaytested` karena playtest manusia/perangkat fisik belum dilakukan.
+- Menunggu persetujuan pemilik sebelum melanjutkan ke M14.
 
 ## Keputusan yang sudah final
 
@@ -182,6 +183,27 @@ Pengujian M12 dijalankan dengan Node.js `v26.13.1` (Node VM memuat seluruh skrip
    - Urutan dan sintaks seluruh 18 skrip di `index.html` valid (`js/prolog.js` dimuat sebelum `js/engine.js`, `data/rhythm-charts.js` belum dihubungkan, label `V1.0` utuh).
 9. **Catatan keterbatasan uji browser pada sesi M12:** Percobaan menjalankan `chrome.exe --headless=new --dump-dom` dari PowerShell di sandbox sesi ini keluar tanpa menghasilkan output DOM/console (0 baris), sehingga verifikasi pembukaan `index.html` melalui protokol `file://` di browser nyata belum terukur otomatis pada sesi ini dan perlu diperiksa dengan membuka `index.html` langsung di browser. Uji console cepat di browser: jalankan `GAME.Prolog.selesaikan({ skip: true })` (`menitBangun === 330`), `GAME.Engine.baru(8)` (baseline `420`), dan `GAME.Simulasi.periksaData()` (`OK`).
 
+## Uji M13
+
+Cara playtest manual (baik lewat klik dua kali `file://` maupun server HTTP lokal):
+1. Buka `index.html?rhythm=Normal` (atau `?rhythm=Hard`, `?rhythm=Extreme`).
+2. Gunakan kontrol **Offset** (`-10` / `0` / `+10` ms) dan pemilih **Segmen** (`0:00`, `0:45`, `1:30`, `2:10`) untuk meninjau sinkronisasi not awal, tengah, dan akhir.
+3. Tekan **Mulai Lagu**, tunggu countdown `3-2-1`, mainkan dengan tombol `D`/`F`/`J`/`K` atau ketuk 4 pad sentuh di bawah (uji chord 2 lane di `Extreme`).
+4. Uji **Jeda** (atau pindah tab/jendela) lalu **Lanjutkan** (kembali dengan countdown dari posisi audio terakhir), **Ulang Teknis**, dan **Keluar**.
+5. Buka `index.html` tanpa parameter `?rhythm=` untuk memastikan menu `V1.0` dan permainan 3 fase V1.0 tetap utuh.
+
+Hasil pengujian aktual terotomasi (Node.js `v26.13.1`):
+1. `node tools/cek-chart-draft.js`: `Normal: 358 note, 0 chord, valid`, `Hard: 657 note, 0 chord, valid`, `Extreme: 972 note, 32 chord, valid`, `0 kesalahan struktur. Belum playtest.`
+2. `node tools/cek-data.js`: `OK`, `jumlah aksi: 37 | peringatan: 0`, jalur sempurna `53 menit -> selesai 7:53`.
+3. **Checker chart runtime (`RhythmEngine.periksaChart`)**: lulus pada ketiga chart draft (`Normal 358`, `Hard 657`, `Extreme 972 / 32 chord`) dan menolak chart tidak terurut, duplikat, atau `> 2` note simultan.
+4. **Batas window & akurasi**: `-45`/`+45 ms` → `perfect` (`1000`), `-46`/`+100 ms` → `good` (`500`), `-101 ms` tidak kena, `+101 ms` → auto-miss (`0`, combo reset), 1 note = 1 judgment, akurasi `(P + 0.5*G)/N*100` terverifikasi tepat.
+5. **Chord 2 lane & kalibrasi offset**: chord dua lane pada timestamp sama dinilai independen; offset `+20 ms` menggeser pembacaan efektif tanpa mengubah `timeMs` chart asli.
+6. **FPS-independence & frame gap 100–250 ms (`RENDERER_ARCHITECTURE.md`)**: simulasi input identik pada clock audio untuk seluruh `972` note `Extreme` pada `30 Hz`, `60 Hz`, `120 Hz`, dan frame gap tidak teratur `100–250 ms` menghasilkan hasil 100% identik (`skor: 694500`, `akurasi: 71.45%`).
+7. **Renderer Canvas 2D**: DPR `3` di-clamp ke `2` (`780×1240` untuk CSS `390×620`), resize ke mobile sempit `320×500` DPR `1.5` (`480×750`, `lebarLane: 80`), koordinat `hitungYNote(5000, 5000) === garisJudgmentY`, culling jendela terlihat hanya memproses `8/972` note pada `t=50000 ms`, `reducedMotion: true` aman, dan Canvas tanpa konteks 2D mengembalikan fallback `{ ok: false }`.
+8. **Adapter input & audio**: `D/F/J/K` ke lane `0..3`, `event.repeat` diabaikan, multitouch `pointerId` independen, `pointercancel` melepas lane tanpa memicu judgment atau memengaruhi pointer lain, `visibilitychange`/`blur` melepas seluruh lane & memicu jeda fokus, `lepas()` membersihkan semua listener; `HTMLAudioElement` memakai `src` relatif `aset/rhythm/one-more-night.mp3` tanpa `fetch()`, menangani `play()` reject, `stalled`/`playing`, `ended`, dan `hancurkan()`.
+9. **Regresi V1.0 & M12**: `Engine.baru(8)` tetap menghasilkan `sempurna` pada menit `473` (`07:53`), seluruh 10 contoh `BALANCING.md` dan keenam ending lama lulus, `Simulasi.periksaData()` mencetak `OK` (termasuk validasi `rhythmCharts`), 0 penggunaan `fetch()` di seluruh 23 skrip `index.html`, dan label `V1.0` tetap utuh.
+10. **Catatan keterbatasan (jujur):** Belum ada playtest audio/sentuh oleh manusia pada perangkat nyata maupun pengukuran FPS/hardware latency perangkat fisik; draft chart sengaja tidak dimodifikasi secara spekulatif dan tetap berstatus `draft-unplaytested`.
+
 ## Masalah terbuka
 
 - Koleksi berbasis penyimpanan browser. Jika akses ditolak, koleksi hanya tersedia selama halaman terbuka.
@@ -209,7 +231,7 @@ Pengujian M12 dijalankan dengan Node.js `v26.13.1` (Node VM memuat seluruh skrip
 
 ## Berikutnya
 
-- **M13 — Audio, analisis dan rhythm MVP** (menunggu persetujuan pemilik sebelum mulai).
+- **M14 — Prolog, hidden skip dan narasi pagi** (menunggu persetujuan pemilik sebelum mulai).
 
 ## Ide/pertanyaan
 

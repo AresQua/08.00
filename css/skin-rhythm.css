@@ -1,0 +1,277 @@
+/* Skin rhythm game (V1.1 — The Night Before): DOM HUD/kontrol + 1 Canvas 2D playfield. */
+.skin-rhythm {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  min-height: 0;
+  background: #0b1020;
+  color: #eef6ff;
+}
+
+.rhythm-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #10172b;
+  border-bottom: 1px solid #243252;
+}
+
+.rhythm-stat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.rhythm-stage {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #1d2a49;
+  color: #79f2e6;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.rhythm-skor {
+  font-size: 1.05rem;
+  color: #ffffff;
+}
+
+.rhythm-combo {
+  font-size: 0.875rem;
+  color: #ff8dc4;
+  font-weight: 600;
+}
+
+.rhythm-akurasi {
+  font-size: 0.875rem;
+  color: #c8d9ee;
+}
+
+.rhythm-pause {
+  flex: 0 0 auto;
+  padding: 0 12px;
+  border: 1px solid #35476e;
+  border-radius: 10px;
+  background: #17213a;
+  color: #eef6ff;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rhythm-pause:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* touch-action hanya dibatasi pada area bermain dan tombol lane, bukan global. */
+.rhythm-arena {
+  position: relative;
+  min-height: 220px;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.rhythm-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.rhythm-feedback {
+  position: absolute;
+  inset-inline: 0;
+  top: 22%;
+  margin: 0;
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+
+.rhythm-feedback[data-hasil="perfect"] { color: #3cf2de; }
+.rhythm-feedback[data-hasil="good"] { color: #ffd166; }
+.rhythm-feedback[data-hasil="miss"] { color: #ff6b7a; }
+
+.rhythm-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(8, 12, 24, 0.82);
+}
+
+.rhythm-overlay[hidden] {
+  display: none;
+}
+
+.rhythm-kartu {
+  width: min(100%, 320px);
+  display: grid;
+  gap: 12px;
+  padding: 18px 16px;
+  border: 1px solid #2c3d63;
+  border-radius: 16px;
+  background: #121a30;
+  text-align: center;
+}
+
+.rhythm-judul {
+  margin: 0;
+  font-size: 1.25rem;
+  color: #ffffff;
+}
+
+.rhythm-skor-akhir {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #3cf2de;
+}
+
+.rhythm-teks,
+.rhythm-rincian {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: #c9d9ee;
+}
+
+.rhythm-rincian {
+  font-size: 0.82rem;
+  color: #9cb4d4;
+}
+
+.rhythm-countdown {
+  margin: 0;
+  font-size: 4rem;
+  font-weight: 800;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.rhythm-aksi-grup {
+  display: grid;
+  gap: 8px;
+}
+
+.rhythm-btn {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid #394d78;
+  border-radius: 12px;
+  background: #1b2745;
+  color: #eef6ff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rhythm-btn-utama {
+  border-color: #2ee6d6;
+  background: #2ee6d6;
+  color: #0b1020;
+}
+
+.rhythm-dev-baris {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.rhythm-dev-label {
+  font-size: 0.78rem;
+  color: #9cb4d4;
+}
+
+.rhythm-chip {
+  min-inline-size: 38px;
+  min-block-size: 36px;
+  padding: 4px 10px;
+  border: 1px solid #33456b;
+  border-radius: 8px;
+  background: #18233d;
+  color: #d6e4f5;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.rhythm-chip.aktif {
+  border-color: #ff5ca8;
+  background: #3a1d3b;
+  color: #ffffff;
+}
+
+.rhythm-pads {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px 8px max(10px, env(safe-area-inset-bottom));
+  background: #0f1527;
+  border-top: 1px solid #243252;
+  touch-action: none;
+}
+
+.rhythm-pad {
+  min-block-size: 62px;
+  border: 1px solid #2e4066;
+  border-radius: 12px;
+  background: #17213b;
+  color: #eef6ff;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.rhythm-pad[data-lane="0"],
+.rhythm-pad[data-lane="3"] {
+  border-color: #236c70;
+}
+
+.rhythm-pad[data-lane="1"],
+.rhythm-pad[data-lane="2"] {
+  border-color: #702d56;
+}
+
+.rhythm-pad.aktif {
+  background: #2ee6d6;
+  color: #0b1020;
+}
+
+.rhythm-pad[data-lane="1"].aktif,
+.rhythm-pad[data-lane="2"].aktif {
+  background: #ff5ca8;
+  color: #0b1020;
+}
+
+@media (max-width: 360px) {
+  .rhythm-hud {
+    padding: 8px;
+  }
+
+  .rhythm-skor {
+    font-size: 0.95rem;
+  }
+
+  .rhythm-pad {
+    min-block-size: 54px;
+    font-size: 0.92rem;
+  }
+}
