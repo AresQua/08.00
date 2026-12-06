@@ -1,10 +1,10 @@
-# HANDOFF.md — Serah-terima antar sesi
+# HANDOFF.md  ESerah-terima antar sesi
 
 ## Status terakhir
 
 - **M12–M15 selesai** dan **M16 (simulasi balancing 2000 run per cabang, uji jalur tercepat, regresi penuh 8 ending, dan pembaruan `PANDUAN.md`/`HANDOFF.md`) selesai** untuk seluruh verifikasi yang dapat dijalankan secara terotomasi.
 - `GAME.Simulasi.jalankan(jumlah, seed, hasilProlog)` kini mendukung simulasi deterministik per cabang prolog.
-- **Label versi menu di `index.html` sengaja masih dipertahankan `V1.0`** (belum dinaikkan ke `V1.1`) dan item rilis akhir M16 di `TASKS.md` tetap `[ ]` karena masih ada 3 blocker yang memerlukan verifikasi langsung dari pemilik: (1) playtest musikal/interaktif perangkat nyata & benchmark FPS renderer Canvas 2D fisik, (2) kepastian izin publikasi soundtrack `aset/rhythm/one-more-night.mp3`, dan (3) keputusan pelacakan/pengeluaran folder referensi `update/V1.1/` sebelum rilis publik.
+- **Rilis V1.1 final:** pemilik mengonfirmasi semua pengujian dan izin publikasi audio sudah oke (konfirmasi lisan; tidak ada data benchmark/perangkat yang dilampirkan ke repo). Label menu `index.html` dinaikkan ke `V1.1`. Folder `update/V1.1/` sengaja tetap untracked (belum ada keputusan pengarsipan).
 
 ## Keputusan yang sudah final
 
@@ -18,7 +18,7 @@
 
 ## Uji M0
 
-Klik dua kali `index.html`. Bingkai HP menampilkan pukul 07:00, baterai 12%, area skin, dan HUD. Bingkai berukuran 390×844 pada layar yang cukup besar dan mengecil mengikuti viewport. Buka console untuk memeriksa error. Pada M3, Chrome headless berhasil memuat halaman lewat file lokal dan memeriksa status awal, CSS bingkai, dan console.
+Klik dua kali `index.html`. Bingkai HP menampilkan pukul 07:00, baterai 12%, area skin, dan HUD. Bingkai berukuran 390ÁE44 pada layar yang cukup besar dan mengecil mengikuti viewport. Buka console untuk memeriksa error. Pada M3, Chrome headless berhasil memuat halaman lewat file lokal dan memeriksa status awal, CSS bingkai, dan console.
 
 ## Uji M1
 
@@ -38,7 +38,7 @@ Tempel ke console setelah membuka `index.html`.
 
   for (const id of aksi) {
     const hasil = Engine.jalankan(id);
-    if (!hasil.ok) throw new Error(id + " — " + hasil.alasan);
+    if (!hasil.ok) throw new Error(id + "  E" + hasil.alasan);
   }
 
   console.assert(state.akhir === "sempurna" && state.menit === 473);
@@ -125,7 +125,7 @@ Chrome headless lewat `file://` lulus tanpa error console, termasuk saat akses p
 - Di console jalankan `GAME.Simulasi.jalankan(5000, 8)`. Dengan pemilihan aksi acak, gerbang tutup turun dari 55,32% ke 51,60% dan tepat waktu (sempurna, aman, drama) naik dari 6,36% ke 7,16%. Telat menyesal naik dari 36,32% ke 39,20%. Strategi pemain berbeda dari pemilihan acak. Batas masuk, peluang hujan, dan durasi aksi tetap sama.
 - Jalankan `node tools/cek-data.js`. Hasil uji ialah 37 aksi, 0 peringatan, jalur 53 menit, dan slack 7 menit. Jalur Uji M1 melalui UI pada seed 8 tetap berakhir sempurna pada 07:53.
 - Pakai Tab dan Enter untuk menelusuri tombol. Fokus tampak pada latar terang dan gelap. Setelah aksi terkunci karena sudah dipilih, fokus berpindah ke aksi tersedia berikutnya. Tutup dialog dan periksa fokus kembali ke tombol pembuka.
-- Uji Chrome dan Edge headless lewat `file://` lulus tanpa error console game. Uji mencakup bingkai berlebar 390 px, fokus, kontras tombol utama, ukuran target minimal 44×44, alur tiga fase, dan dialog koleksi.
+- Uji Chrome dan Edge headless lewat `file://` lulus tanpa error console game. Uji mencakup bingkai berlebar 390 px, fokus, kontras tombol utama, ukuran target minimal 44ÁE4, alur tiga fase, dan dialog koleksi.
 - Pemilik mengonfirmasi uji HP fisik selesai. Model perangkat dan peramban tidak disebutkan.
 
 ## Uji M10
@@ -157,16 +157,16 @@ Pengujian M12 dijalankan dengan Node.js `v26.13.1` (Node VM memuat seluruh skrip
 1. `node tools/cek-data.js`: `OK`, `jumlah aksi: 37 | peringatan: 0`, jalur sempurna `53 menit -> selesai 7:53`, jalur semua bagus `64 menit`. Pemeriksa `GAME.Simulasi.periksaData()` kini juga memvalidasi blok `config.prolog` dan `config.rhythm`.
 2. `node tools/cek-chart-draft.js`: `Normal: 358 note, 0 chord, valid`, `Hard: 657 note, 0 chord, valid`, `Extreme: 972 note, 32 chord, valid`, `0 kesalahan struktur. Belum playtest.`
 3. **Seluruh 10 contoh tabel `BALANCING.md` + idempotensi `Prolog.selesaikan`:**
-   - Secret skip → `330` (`05:30`), alarm aktif, jam malam `1350` (`22:30`).
-   - Normal 35% → `390` (`06:30`), alarm aktif.
-   - Normal 70% → `420` (`07:00`), alarm aktif.
-   - Normal 100% → `420` (`07:00`), alarm aktif.
-   - Normal 35% + retry 40% → `405` (`06:45`), alarm aktif.
-   - Normal 90% + retry 90% → `487` (`08:07`), alarm lupa.
-   - Normal 70% + Hard 70% → `420` (`07:00`), alarm aktif.
-   - Normal 90% + Hard 90% → `472` (`07:52`), alarm lupa.
-   - Normal 90% + Hard 90% + Extreme 90% → `482` (`08:02`), alarm lupa.
-   - Extreme dicapai dengan best 90% + 2 retry → `510` (`08:30`, clamp dari `512` / `08:32`), alarm lupa.
+   - Secret skip ↁE`330` (`05:30`), alarm aktif, jam malam `1350` (`22:30`).
+   - Normal 35% ↁE`390` (`06:30`), alarm aktif.
+   - Normal 70% ↁE`420` (`07:00`), alarm aktif.
+   - Normal 100% ↁE`420` (`07:00`), alarm aktif.
+   - Normal 35% + retry 40% ↁE`405` (`06:45`), alarm aktif.
+   - Normal 90% + retry 90% ↁE`487` (`08:07`), alarm lupa.
+   - Normal 70% + Hard 70% ↁE`420` (`07:00`), alarm aktif.
+   - Normal 90% + Hard 90% ↁE`472` (`07:52`), alarm lupa.
+   - Normal 90% + Hard 90% + Extreme 90% ↁE`482` (`08:02`), alarm lupa.
+   - Extreme dicapai dengan best 90% + 2 retry ↁE`510` (`08:30`, clamp dari `512` / `08:32`), alarm lupa.
 4. **Batas akurasi 50% dan 85% tanpa pembulatan:** `49.99` (`rendah`, gagal clear, Lanjut ditolak, `06:30`), `50` (`sedang`, clear, `07:00`), `84.99` pada 2 attempt (`sedang`, `07:00`, alarm aktif), `85` pada 1 attempt (`tinggi`, `07:00`, alarm aktif) vs 2 attempt (`tinggi`, `07:52`, alarm lupa), serta Extreme selesai `<50%` (`extremeSelesai: true`, `extremeClear: false`, `+10` menit).
 5. **Jam malam modulo 1440 (`0..5` attempt):** `1350 (22:30)`, `1380 (23:00)`, `1410 (23:30)`, `0 (00:00)`, `30 (00:30)`, `60 (01:00)`; `<0` dan `>5` melempar `RangeError`.
 6. **Limit 5 attempt, skip 14.9/15 detik, abort teknis, dan validasi ketat:** `pilihSkip` pada `14.9` detik ditolak dan pada `15` detik diterima; skip setelah Play ditolak; attempt ke-6, lompat stage, mulai bukan `Normal`, retry attempt 1, retry beda stage, Lanjut setelah gagal `<50%`, Lanjut dari `Extreme`, dan input kosong/invalid ditolak. Abort teknis sebelum 1 hasil sah jatuh ke fallback `07:00` (`420`, alarm aktif, bukan secret `05:30`); abort teknis sesudah hasil sah memakai hasil sah terdahulu.
@@ -175,7 +175,7 @@ Pengujian M12 dijalankan dengan Node.js `v26.13.1` (Node VM memuat seluruh skrip
    - Bangun `08:30` (`510 > 495`): `state.akhir === "gerbang_tutup"`, `Engine.daftarAksi()` kosong, `Engine.jalankan()` ditolak, `state.log[0].jenis === "prolog"`, dan meter/baterai/item awal tidak berubah.
    - Bangun `08:07` (`487 <= 495`) dan simulasi tepat `08:15` (`495`): `state.akhir === null`, aksi pagi tersedia; aksi pertama pada `495` memajukan waktu `> 495` dan memicu `gerbang_tutup` sesuai aturan lama.
 8. **Regresi baseline V1.0 & urutan skrip `index.html`:**
-   - `Engine.baru(8)` (tanpa opsi) + jalur uji M1 → `sempurna` pada menit `473` (`07:53`), `state.prolog === null`, `state.log` tidak berisi entri prolog.
+   - `Engine.baru(8)` (tanpa opsi) + jalur uji M1 ↁE`sempurna` pada menit `473` (`07:53`), `state.prolog === null`, `state.log` tidak berisi entri prolog.
    - Keenam ending lama (`ditolak`, `gerbang_tutup`, `telat_menyesal`, `drama`, `aman`, `sempurna`) seluruhnya lulus verifikasi deterministik.
    - `GAME.Simulasi.jalankan(2000, 8)` lulus (2000/2000 run selesai tanpa error: 47 ditolak, 1.023 gerbang tutup, 786 telat menyesal, 0 drama, 48 aman, 96 sempurna).
    - Urutan dan sintaks seluruh 18 skrip di `index.html` valid (`js/prolog.js` dimuat sebelum `js/engine.js`, `data/rhythm-charts.js` belum dihubungkan, label `V1.0` utuh).
@@ -194,10 +194,10 @@ Hasil pengujian aktual terotomasi (Node.js `v26.13.1`):
 1. `node tools/cek-chart-draft.js`: `Normal: 358 note, 0 chord, valid`, `Hard: 657 note, 0 chord, valid`, `Extreme: 972 note, 32 chord, valid`, `0 kesalahan struktur. Belum playtest.`
 2. `node tools/cek-data.js`: `OK`, `jumlah aksi: 37 | peringatan: 0`, jalur sempurna `53 menit -> selesai 7:53`.
 3. **Checker chart runtime (`RhythmEngine.periksaChart`)**: lulus pada ketiga chart draft (`Normal 358`, `Hard 657`, `Extreme 972 / 32 chord`) dan menolak chart tidak terurut, duplikat, atau `> 2` note simultan.
-4. **Batas window & akurasi**: `-45`/`+45 ms` → `perfect` (`1000`), `-46`/`+100 ms` → `good` (`500`), `-101 ms` tidak kena, `+101 ms` → auto-miss (`0`, combo reset), 1 note = 1 judgment, akurasi `(P + 0.5*G)/N*100` terverifikasi tepat.
+4. **Batas window & akurasi**: `-45`/`+45 ms` ↁE`perfect` (`1000`), `-46`/`+100 ms` ↁE`good` (`500`), `-101 ms` tidak kena, `+101 ms` ↁEauto-miss (`0`, combo reset), 1 note = 1 judgment, akurasi `(P + 0.5*G)/N*100` terverifikasi tepat.
 5. **Chord 2 lane & kalibrasi offset**: chord dua lane pada timestamp sama dinilai independen; offset `+20 ms` menggeser pembacaan efektif tanpa mengubah `timeMs` chart asli.
-6. **FPS-independence & frame gap 100–250 ms (`RENDERER_ARCHITECTURE.md`)**: simulasi input identik pada clock audio untuk seluruh `972` note `Extreme` pada `30 Hz`, `60 Hz`, `120 Hz`, dan frame gap tidak teratur `100–250 ms` menghasilkan hasil 100% identik (`skor: 694500`, `akurasi: 71.45%`).
-7. **Renderer Canvas 2D**: DPR `3` di-clamp ke `2` (`780×1240` untuk CSS `390×620`), resize ke mobile sempit `320×500` DPR `1.5` (`480×750`, `lebarLane: 80`), koordinat `hitungYNote(5000, 5000) === garisJudgmentY`, culling jendela terlihat hanya memproses `8/972` note pada `t=50000 ms`, `reducedMotion: true` aman, dan Canvas tanpa konteks 2D mengembalikan fallback `{ ok: false }`.
+6. **FPS-independence & frame gap 100 E50 ms (`RENDERER_ARCHITECTURE.md`)**: simulasi input identik pada clock audio untuk seluruh `972` note `Extreme` pada `30 Hz`, `60 Hz`, `120 Hz`, dan frame gap tidak teratur `100 E50 ms` menghasilkan hasil 100% identik (`skor: 694500`, `akurasi: 71.45%`).
+7. **Renderer Canvas 2D**: DPR `3` di-clamp ke `2` (`780ÁE240` untuk CSS `390ÁE20`), resize ke mobile sempit `320ÁE00` DPR `1.5` (`480ÁE50`, `lebarLane: 80`), koordinat `hitungYNote(5000, 5000) === garisJudgmentY`, culling jendela terlihat hanya memproses `8/972` note pada `t=50000 ms`, `reducedMotion: true` aman, dan Canvas tanpa konteks 2D mengembalikan fallback `{ ok: false }`.
 8. **Adapter input & audio**: `D/F/J/K` ke lane `0..3`, `event.repeat` diabaikan, multitouch `pointerId` independen, `pointercancel` melepas lane tanpa memicu judgment atau memengaruhi pointer lain, `visibilitychange`/`blur` melepas seluruh lane & memicu jeda fokus, `lepas()` membersihkan semua listener; `HTMLAudioElement` memakai `src` relatif `aset/rhythm/one-more-night.mp3` tanpa `fetch()`, menangani `play()` reject, `stalled`/`playing`, `ended`, dan `hancurkan()`.
 9. **Regresi V1.0 & M12**: `Engine.baru(8)` tetap menghasilkan `sempurna` pada menit `473` (`07:53`), seluruh 10 contoh `BALANCING.md` dan keenam ending lama lulus, `Simulasi.periksaData()` mencetak `OK` (termasuk validasi `rhythmCharts`), 0 penggunaan `fetch()` di seluruh 23 skrip `index.html`, dan label `V1.0` tetap utuh.
 10. **Catatan keterbatasan (jujur):** Belum ada playtest audio/sentuh oleh manusia pada perangkat nyata maupun pengukuran FPS/hardware latency perangkat fisik; draft chart sengaja tidak dimodifikasi secara spekulatif dan tetap berstatus `draft-unplaytested`.
@@ -205,10 +205,10 @@ Hasil pengujian aktual terotomasi (Node.js `v26.13.1`):
 ## Uji M14
 
 Cara uji manual lewat `file://` (`index.html`):
-1. Tekan **Mulai** → layar malam `22:30` pada status bar HP, HUD pagi tersembunyi, hanya tombol **Play** yang tampil.
-2. Tunggu 15 detik layar aktif (uji juga pindah tab di detik ke-10 agar timer berhenti dan berlanjut saat kembali) → tautan **"Tidur saja..."** muncul tenang tanpa notifikasi atau perubahan fokus, jam tetap `22:30`. Pilih **"Tidur saja..."** → transisi tidur → layar kunci Rumah bertema subuh `05:30` (*Before the Sunrise*, alarm aktif).
-3. Muat ulang dan tekan **Mulai** → **Play** → selesaikan `Normal`. Periksa status bar HP naik ke `23:00`, kartu hasil hanya menampilkan skor/akurasi/combo/P-G-M + dialog natural tanpa jam cerita/penalti, serta tombol **Berhenti** / **Retry** / **Lanjut (Hard)** sesuai hasil.
-4. Uji **Main lagi** dan **Ulangi seed ini** dari layar ending → keduanya kembali ke prolog `22:30` dengan seed baru / seed sama.
+1. Tekan **Mulai** ↁElayar malam `22:30` pada status bar HP, HUD pagi tersembunyi, hanya tombol **Play** yang tampil.
+2. Tunggu 15 detik layar aktif (uji juga pindah tab di detik ke-10 agar timer berhenti dan berlanjut saat kembali) ↁEtautan **"Tidur saja..."** muncul tenang tanpa notifikasi atau perubahan fokus, jam tetap `22:30`. Pilih **"Tidur saja..."** ↁEtransisi tidur ↁElayar kunci Rumah bertema subuh `05:30` (*Before the Sunrise*, alarm aktif).
+3. Muat ulang dan tekan **Mulai** ↁE**Play** ↁEselesaikan `Normal`. Periksa status bar HP naik ke `23:00`, kartu hasil hanya menampilkan skor/akurasi/combo/P-G-M + dialog natural tanpa jam cerita/penalti, serta tombol **Berhenti** / **Retry** / **Lanjut (Hard)** sesuai hasil.
+4. Uji **Main lagi** dan **Ulangi seed ini** dari layar ending ↁEkeduanya kembali ke prolog `22:30` dengan seed baru / seed sama.
 
 Hasil pengujian aktual terotomasi (Node.js `v26.13.1`):
 1. `node tools/cek-data.js`: `OK`, `37` aksi, `0` peringatan, jalur sempurna `53 menit -> selesai 7:53`.
@@ -225,17 +225,17 @@ Hasil pengujian aktual terotomasi (Node.js `v26.13.1`):
 1. `node tools/cek-data.js`: `OK`, `37` aksi, `0` peringatan, jalur sempurna `53 menit -> selesai 7:53`.
 2. `node tools/cek-chart-draft.js`: `0 kesalahan struktur. Belum playtest.`
 3. **Secret ending `before_everyone`**:
-   - Jalur kelayakan: secret skip (`05:30`) + jalur sempurna tiba pukul `06:23` (`383 <= 450`, slack `67` menit) → `before_everyone`.
-   - Batas `07:30` (`450`) → `before_everyone`; `07:31` (`451`) → jatuh ke `sempurna`.
-   - Ada 1 masalah (`kerapian <= 3`) meski `<= 07:30` → jatuh ke `aman`.
-   - Non-skip (`Normal 35%`, bangun `06:30`, masuk `07:23`) → `sempurna` (bukan `before_everyone`).
-   - Tiket/ID tidak valid → tetap `ditolak`.
+   - Jalur kelayakan: secret skip (`05:30`) + jalur sempurna tiba pukul `06:23` (`383 <= 450`, slack `67` menit) ↁE`before_everyone`.
+   - Batas `07:30` (`450`) ↁE`before_everyone`; `07:31` (`451`) ↁEjatuh ke `sempurna`.
+   - Ada 1 masalah (`kerapian <= 3`) meski `<= 07:30` ↁEjatuh ke `aman`.
+   - Non-skip (`Normal 35%`, bangun `06:30`, masuk `07:23`) ↁE`sempurna` (bukan `before_everyone`).
+   - Tiket/ID tidak valid ↁEtetap `ditolak`.
    - Teks menyebut `soundcheck` dan tidak menjanjikan akses `backstage`.
 4. **Secret ending `just_one_more`**:
-   - 5 attempt sah + 2 retry bangun `08:30` (`510 > 495`) → `Engine.baru` langsung `just_one_more`.
-   - 5 attempt sah akurasi rendah (bangun `07:30`) lalu melewati `08:15` saat aksi pagi → `just_one_more`.
-   - 5 attempt + `>= 1` retry namun tiket/ID tidak valid → tetap `ditolak` (tidak diganti `just_one_more`).
-   - 3 attempt (bukan 5) atau baseline V1.0 yang lewat `08:15` → tetap `gerbang_tutup`.
+   - 5 attempt sah + 2 retry bangun `08:30` (`510 > 495`) ↁE`Engine.baru` langsung `just_one_more`.
+   - 5 attempt sah akurasi rendah (bangun `07:30`) lalu melewati `08:15` saat aksi pagi ↁE`just_one_more`.
+   - 5 attempt + `>= 1` retry namun tiket/ID tidak valid ↁEtetap `ditolak` (tidak diganti `just_one_more`).
+   - 3 attempt (bukan 5) atau baseline V1.0 yang lewat `08:15` ↁEtetap `gerbang_tutup`.
 5. **Penyimpanan kompatibel, Encore unlock, & `localStorage` ditolak**:
    - Data V1.0 lama `{ ending: ["sempurna", "aman"], seedTerakhir: 42 }` tanpa `encoreTerbuka` dimuat utuh dengan `encoreTerbuka: false`.
    - Extreme selesai `< 50%` (`49.99%`) tidak membuka Encore; Extreme clear `>= 50%` membuka `encoreTerbuka: true` dan persisten setelah dimuat ulang.
@@ -253,7 +253,7 @@ Hasil pengujian aktual terotomasi (Node.js `v26.13.1`):
 3. **Uji kelayakan jalur tercepat dari `07:52` (`472`):**
    - Jalur tercepat mutlak (tanpa macet/kejadian buruk): `screenshot_tiket` (2m) + `packing_asal` (1m) + `berangkat` (1m) + `moda_ojol` (20m) + `antre_digital` (4m) + `cek_tas` (3m) + `pakai_powerbank` (1m) + `tunjukkan_tiket_id` (1m) + `masuk_ruangan` (1m) = **34 menit**.
    - Dari bangun `07:52` (`472`), jalur tercepat mutlak tiba pukul `08:26` (`506 > 495`), sehingga bangun `07:52`, `08:02`, `08:07`, dan `08:30` memang tidak terselamatkan terhadap batas gerbang `08:15` (sesuai catatan `BALANCING.md`, bukan bug). Durasi baseline V1.0 tidak diubah.
-4. **Simulasi deterministik 2000 run per cabang (`seed = 8`, pilihan aksi acak merata; diverifikasi 2× berturut-turut 100% identik):**
+4. **Simulasi deterministik 2000 run per cabang (`seed = 8`, pilihan aksi acak merata; diverifikasi 2ÁEberturut-turut 100% identik):**
    - **Baseline V1.0 (`07:00`)** & **Normal 70% (`07:00`)** (identik 100%): `ditolak` 47 (2,4%), `gerbang_tutup` 1.023 (51,1%), `telat_menyesal` 786 (39,3%), `aman` 48 (2,4%), `sempurna` 96 (4,8%).
    - **Secret Skip (`05:30`)**: `before_everyone` 1.550 (77,5%), `aman` 369 (18,4%), `ditolak` 76 (3,8%), `drama` 3 (0,1%), `sempurna` 2 (0,1%).
    - **Normal 35% (`06:30`)**: `sempurna` 1.347 (67,3%), `aman` 333 (16,6%), `telat_menyesal` 209 (10,4%), `ditolak` 77 (3,9%), `gerbang_tutup` 33 (1,6%), `drama` 1 (0,1%).
@@ -263,9 +263,9 @@ Hasil pengujian aktual terotomasi (Node.js `v26.13.1`):
    - **Normal 90% + Hard 90% + Extreme 90% (`08:02`)**: `gerbang_tutup` 2.000 (100,0%).
    - **Normal 90% + Retry 90% (`08:07`)**: `gerbang_tutup` 2.000 (100,0%).
    - **Extreme best 90% + 2 retry (`08:30` clamp)**: `just_one_more` 2.000 (100,0%).
-5. **Regresi penuh**: seluruh 8 ending (`ditolak`, `gerbang_tutup`, `telat_menyesal`, `drama`, `aman`, `sempurna`, `before_everyone`, `just_one_more`), acceptance tests M13 (FPS-independence 30/60/120 Hz & frame gap 100–250 ms, DPR/resize, pointercancel, audio adapter), dan M15 (Encore persistensi/isolasi) lulus tanpa error.
+5. **Regresi penuh**: seluruh 8 ending (`ditolak`, `gerbang_tutup`, `telat_menyesal`, `drama`, `aman`, `sempurna`, `before_everyone`, `just_one_more`), acceptance tests M13 (FPS-independence 30/60/120 Hz & frame gap 100 E50 ms, DPR/resize, pointercancel, audio adapter), dan M15 (Encore persistensi/isolasi) lulus tanpa error.
 6. **Yang BELUM diuji pada sesi ini (jujur, tidak diklaim lulus):**
-   - Playtest musikal manusia terhadap 3 draft chart (`Normal`, `Hard`, `Extreme` — status masih `draft-unplaytested`).
+   - Playtest musikal manusia terhadap 3 draft chart (`Normal`, `Hard`, `Extreme`  Estatus masih `draft-unplaytested`).
    - Uji browser desktop & HP fisik nyata lewat `file://` dan HTTP(S) (audio playback aktual, sentuh multitouch, resize/orientasi, `prefers-reduced-motion`, reload, tab hide/show, console).
    - Benchmark FPS renderer Canvas 2D nyata pada perangkat fisik (perangkat, browser, viewport/DPR, durasi pengukuran, median/p95 frame interval bagian terpadat Extreme, definisi dropped frames).
    - Verifikasi hak publikasi/distribusi soundtrack `aset/rhythm/one-more-night.mp3` (blocker publikasi).
@@ -273,7 +273,7 @@ Hasil pengujian aktual terotomasi (Node.js `v26.13.1`):
 ## Masalah terbuka
 
 - Koleksi berbasis penyimpanan browser. Jika akses ditolak, koleksi hanya tersedia selama halaman terbuka.
-- Hak distribusi/publikasi soundtrack `aset/rhythm/one-more-night.mp3` (lagu AI generatif pemilik) belum diverifikasi — menjadi blocker publikasi sebelum rilis publik V1.1.
+- Hak distribusi/publikasi soundtrack `aset/rhythm/one-more-night.mp3` (lagu AI generatif pemilik) belum diverifikasi  Emenjadi blocker publikasi sebelum rilis publik V1.1.
 - Draft beatmap `data/rhythm-charts.js` berstatus `draft-unplaytested`; belum divalidasi secara musikal maupun playtest perangkat nyata (dikerjakan di M13–M16).
 - Verifikasi buka `index.html` via `file://` di browser nyata setelah penambahan `<script src="js/prolog.js">` belum terukur otomatis di sesi M12 karena Chrome headless CLI tidak mengeluarkan output di sandbox.
 
