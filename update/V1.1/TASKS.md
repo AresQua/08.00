@@ -1,0 +1,14 @@
+# Milestone V1.1 — integrasikan ke TASKS root saat M12
+## M12 — Kontrak prolog dan engine
+- [ ] Sinkronkan SPEC/AGENTS/TASKS root (termasuk kontrak DOM + Canvas 2D dari RENDERER_ARCHITECTURE.md), config, modul resolusi murni dan state/log; opsi Engine.baru(seed, hasilProlog) tervalidasi; pertahankan baseline. Uji semua contoh BALANCING, batas 50/85%, limit, skip/abort, seed 8 sempurna 473, keenam ending lama; node tools/cek-data.js 0 peringatan. Belum UI.
+## M13 — Audio, analisis dan rhythm MVP
+- [ ] Gunakan analisis dan tiga draft chart JS klasik yang disediakan; validasi dan koreksi berdasarkan playtest, checker chart dan judgment murni, skin rhythm terpisah dengan Canvas 2D, adapter audio/input, audio clock, keyboard/touch, lifecycle dan fallback teknis. Ikuti kontrak dan acceptance tests RENDERER_ARCHITECTURE.md (frame gap, FPS-independence, DPR/resize, pointercancel, file:// dan HTTP(S)). Uji batas window, chord, replay, tab hide, file:// dan console. Jangan klaim BPM atau latency tanpa pengukuran. Playtest chart, laporkan jika perangkat nyata tidak tersedia.
+## M14 — Prolog, hidden skip dan narasi pagi
+- [ ] Hubungkan Mulai/restart ke prolog, timer 15 detik terlihat aktif, pilihan Play/Skip, stage/retry/limit, jam diegetic HP, hasil tanpa informasi penalti, narasi bangun, transisi Engine.baru sekali, HUD lama dan notifikasi alarm aktual. Secret Morning eksklusif. Uji 14.9/15 detik, tab hide, timer cleanup, tidak ada jam/penalti pada hasil, tampilan jam HP tiap attempt, semua contoh resolusi, batas gerbang, restart, koleksi lama, mobile/file://. Perbarui teks hardcode 07:00 termasuk pembuka/hint/ringkasan.
+## M15 — Secret dan Encore
+- [ ] Before Everyone dan Just One More sesuai prioritas SPEC_UPDATE; cek kelayakan jalur tanpa mengubah baseline diam-diam; Encore unlock setelah clear Extreme, penyimpanan kompatibel, mode bebas terisolasi, menu kembali aman. Uji persistensi, localStorage ditolak, tidak bocor secret, mode bebas tidak mengubah seed/ending.
+## M16 — Balancing, regresi, rilis
+- [ ] Simulasi deterministik per cabang (mis. 2000 run dengan seed sama), uji jalur tercepat dan ending rahasia, semua 6 ending lama secara keseluruhan, UI HP 390x844, desktop/mobile, benchmark renderer nyata jika tersedia sesuai RENDERER_ARCHITECTURE.md, audio, input, resize, reduced motion, reload, tab hide, console, penyimpanan, file://. Catat yang belum diuji; tidak mengaku lulus. Perbarui PANDUAN/HANDOFF dan versi menu V1.1 hanya jika kriteria lulus; jika hak publikasi audio belum dipastikan, catat blocker publikasi. Satu milestone satu commit; jangan push.
+
+## Catatan paket draft chart
+M12 tetap pertama. M13 menggunakan draft data/rhythm-charts.js, master-timing.json dan CHART_ANALYSIS.md; jalankan node tools/cek-chart-draft.js, koreksi berdasarkan audio dan playtest, jangan membuat ulang tanpa alasan. Tidak ada milestone dicentang oleh paket draft.

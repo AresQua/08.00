@@ -1,0 +1,19 @@
+# Draft beatmap — One More Night (Piano Edition)
+Status: DRAFT, belum playtest. Bukan chart final atau transkripsi piano.
+Audio SHA256: 2adfc2050a5f38b2763e0d4ece7d042594d489863006b95b29e117e2f9635c6b. Durasi PCM decoded: 151168 ms (container 151.200 s).
+Tempo dominan sekitar 184 BPM; autokorelasi 185.03/91.81 BPM (resolusi hop), konsentrasi fase lokal mendekati 184.0 BPM untuk sebagian besar lagu. Alternatif half-time ~92 BPM. Bagian akhir lebih tidak pasti. Fase grid sekitar 50 ms modulo eighth note, bukan downbeat yang terverifikasi.
+Metode: decode mono 22050 Hz lewat ffmpeg, STFT 1024 sampel/hop 110, spectral flux empat band (35–180, 180–650, 650–3000, 3000–10000 Hz), baseline median lokal, autocorrelation, phase fit pada 184 BPM, kandidat puncak dekat grid 1/16 (±38 ms); timestamp mengikuti puncak terukur dengan koreksi sementara -8 ms. Tidak ada jaminan offset perseptual; kalibrasi dengan audio asli dan browser. Tidak ada pemisahan stem, transkripsi pitch atau verifikasi downbeat/struktur; mid-band/spectral centroid hanya proxy aktivitas melodis. Grid membantu seleksi, bukan mengganti timing asli. Beberapa bagian mungkin kekurangan atau kelebihan not.
+Normal memilih onset menonjol dengan prioritas ketukan dasar; Hard mempertahankan waktu note Normal dan menambah subdivisi; Extreme menambah subdivisi serta chord dua lane pada aksen multi-band yang kuat. Lane ditentukan dari proxy spektral dan pemerataan ergonomis; bukan hasil pemetaan pitch piano yang akurat. Penempatan lane antar chart dapat berbeda. Tidak ada hold/flick pada draft karena kontrak V1.1 hanya tap. Target minimum jarak lane sama 155 ms; chord maksimal dua lane, satu di setiap sisi. Jangan mengubah aturan cerita untuk menyesuaikan hasil chart sebelum playtest.
+
+| Chart | Note | Chord dua note | Note/detik | Puncak note/1 detik | Jarak onset minimum | Jarak lane sama minimum |
+|---|---:|---:|---:|---:|---:|---:|
+| Normal | 358 | 0 | 2.37 | 4 | 245 ms | 320 ms |
+| Hard | 657 | 0 | 4.35 | 7 | 145 ms | 299 ms |
+| Extreme | 972 | 32 | 6.43 | 10 | 74 ms | 155 ms |
+
+## Kontrak integrasi yang diusulkan (validasi M12)
+- `data/rhythm-charts.js`: script klasik, `GAME.rhythmCharts = {meta, charts}`. `charts.Normal`, `charts.Hard`, `charts.Extreme` merupakan array `{timeMs: integer, lane: integer 0..3}`; urutan timestamp, lalu lane. Setiap note diberi identitas indeks stabil oleh engine. Chord = dua note bertimestamp sama, judgment independen. Semua timestamp relatif awal audio, tidak relatif countdown. Durasi decoded di meta adalah batas sementara; runtime cek durasi aktual.
+- Load script sebelum rhythm engine dalam M13 (belum dihubungkan ke index). D/F/J/K untuk lane 0/1/2/3. Audio clock menentukan waktu judgment; tidak menggunakan BPM untuk menjadwalkan ulang timestamp chart.
+- `update/V1.1/master-timing.json`: kandidat onset untuk editor/analisis offline saja. Bukan data runtime dan jangan fetch saat file://. `tools/cek-chart-draft.js`: validasi struktural data dan hash audio; jalankan `node tools/cek-chart-draft.js`.
+- M13 wajib gunakan draft ini sebagai titik awal, jangan generate ulang otomatis tanpa alasan. Sediakan kalibrasi offset dan cara memutar segmen/meninjau note untuk development; jangan ubah chart dengan menebak dari BPM. Koreksi manual berdasarkan permainan. Targetkan pengujian bagian awal, pertengahan, akhir, chord Extreme, serta keyboard/touch. Pastikan note benar-benar mengikuti bunyi yang mudah dikenali, Normal ramah pemula, Hard dan Extreme bertahap. Ukur distribusi accuracy untuk ambang cerita 50/85%. Catat perubahan dan hasil nyata. Jika tidak ada playtester, pertahankan label draft.
+- Belum ada engine, judgment, chart editor, atau pengujian perangkat nyata. Jangan centang M13 hanya karena file ini tersedia. Hak distribusi audio tetap belum diverifikasi.
