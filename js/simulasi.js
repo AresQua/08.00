@@ -162,7 +162,7 @@
     return { ok: peringatan.length === 0, peringatan };
   }
 
-  function jalankan(jumlah, seed) {
+  function jalankan(jumlah, seed, hasilProlog) {
     if (!Number.isSafeInteger(jumlah) || jumlah < 1) {
       throw new RangeError("Jumlah permainan harus bilangan bulat positif.");
     }
@@ -173,7 +173,7 @@
     const hitungan = Object.fromEntries(Object.keys(ending).map((id) => [id, 0]));
 
     for (let i = 0; i < jumlah; i++) {
-      const state = Engine.baru((seedAwal + i) >>> 0);
+      const state = Engine.baru((seedAwal + i) >>> 0, hasilProlog);
       while (!state.akhir) {
         const tersedia = Engine.daftarAksi().filter((entri) => entri.tersedia);
         const entri = tersedia[Math.floor(pilihan.berikut() * tersedia.length)];

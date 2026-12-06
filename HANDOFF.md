@@ -2,11 +2,9 @@
 
 ## Status terakhir
 
-- **M15 (Secret dan Encore)** selesai dan lulus seluruh pengujian terotomasi serta regresi M13 dan V1.0.
-- Secret ending `before_everyone` (khusus secret skip `05:30`, masuk `<= 07:30`, tiket/ID valid, 0 masalah; narasi soundcheck tanpa backstage) dan `just_one_more` (5 percobaan sah + `>= 1` retry + gerbang tutup, tidak mengganti `ditolak`) sudah terpasang di `data/ending.js`, `js/ending.js`, dan `js/engine.js` tanpa mengubah baseline V1.0.
-- `js/penyimpanan.js` diperluas secara kompatibel ke belakang dengan field `encoreTerbuka` (terbuka setelah clear `Extreme >= 50%` pada prolog) dan aman saat `localStorage` ditolak.
-- **Encore Mode** terisolasi penuh di `js/ui-inti.js` dan `index.html`: tombol **Encore** tersembunyi sebelum terbuka, bebas memilih `Normal`/`Hard`/`Extreme`, tidak mengubah `Engine`, `seedTerakhir`, atau koleksi `ending`, serta kembali ke menu dengan aman. Label versi menu masih `V1.0` hingga M16.
-- Menunggu persetujuan pemilik sebelum melanjutkan ke M16.
+- **M12–M15 selesai** dan **M16 (simulasi balancing 2000 run per cabang, uji jalur tercepat, regresi penuh 8 ending, dan pembaruan `PANDUAN.md`/`HANDOFF.md`) selesai** untuk seluruh verifikasi yang dapat dijalankan secara terotomasi.
+- `GAME.Simulasi.jalankan(jumlah, seed, hasilProlog)` kini mendukung simulasi deterministik per cabang prolog.
+- **Label versi menu di `index.html` sengaja masih dipertahankan `V1.0`** (belum dinaikkan ke `V1.1`) dan item rilis akhir M16 di `TASKS.md` tetap `[ ]` karena masih ada 3 blocker yang memerlukan verifikasi langsung dari pemilik: (1) playtest musikal/interaktif perangkat nyata & benchmark FPS renderer Canvas 2D fisik, (2) kepastian izin publikasi soundtrack `aset/rhythm/one-more-night.mp3`, dan (3) keputusan pelacakan/pengeluaran folder referensi `update/V1.1/` sebelum rilis publik.
 
 ## Keputusan yang sudah final
 
@@ -247,6 +245,31 @@ Hasil pengujian aktual terotomasi (Node.js `v26.13.1`):
    - Menjalankan sesi rhythm di Encore tidak mengubah `Engine.state()`, `seedTerakhir`, maupun daftar `ending`.
    - Regresi baseline V1.0 (`Engine.baru(8)` sempurna menit `473`) dan seluruh acceptance tests M13 lulus.
 
+## Uji M16
+
+Hasil pengujian aktual terotomasi (Node.js `v26.13.1`):
+1. `node tools/cek-data.js`: `OK`, `37` aksi, `0` peringatan, jalur sempurna `53 menit -> selesai 7:53`, jalur semua bagus `64 menit`.
+2. `node tools/cek-chart-draft.js`: `Normal: 358 note (0 chord)`, `Hard: 657 note (0 chord)`, `Extreme: 972 note (32 chord)`, `0 kesalahan struktur. Belum playtest.`
+3. **Uji kelayakan jalur tercepat dari `07:52` (`472`):**
+   - Jalur tercepat mutlak (tanpa macet/kejadian buruk): `screenshot_tiket` (2m) + `packing_asal` (1m) + `berangkat` (1m) + `moda_ojol` (20m) + `antre_digital` (4m) + `cek_tas` (3m) + `pakai_powerbank` (1m) + `tunjukkan_tiket_id` (1m) + `masuk_ruangan` (1m) = **34 menit**.
+   - Dari bangun `07:52` (`472`), jalur tercepat mutlak tiba pukul `08:26` (`506 > 495`), sehingga bangun `07:52`, `08:02`, `08:07`, dan `08:30` memang tidak terselamatkan terhadap batas gerbang `08:15` (sesuai catatan `BALANCING.md`, bukan bug). Durasi baseline V1.0 tidak diubah.
+4. **Simulasi deterministik 2000 run per cabang (`seed = 8`, pilihan aksi acak merata; diverifikasi 2× berturut-turut 100% identik):**
+   - **Baseline V1.0 (`07:00`)** & **Normal 70% (`07:00`)** (identik 100%): `ditolak` 47 (2,4%), `gerbang_tutup` 1.023 (51,1%), `telat_menyesal` 786 (39,3%), `aman` 48 (2,4%), `sempurna` 96 (4,8%).
+   - **Secret Skip (`05:30`)**: `before_everyone` 1.550 (77,5%), `aman` 369 (18,4%), `ditolak` 76 (3,8%), `drama` 3 (0,1%), `sempurna` 2 (0,1%).
+   - **Normal 35% (`06:30`)**: `sempurna` 1.347 (67,3%), `aman` 333 (16,6%), `telat_menyesal` 209 (10,4%), `ditolak` 77 (3,9%), `gerbang_tutup` 33 (1,6%), `drama` 1 (0,1%).
+   - **Normal 35% + Retry 40% (`06:45`)**: `telat_menyesal` 731 (36,5%), `sempurna` 691 (34,5%), `gerbang_tutup` 286 (14,3%), `aman` 211 (10,6%), `ditolak` 77 (3,9%), `drama` 4 (0,2%).
+   - **Normal 70% + Hard 70% + Extreme 70% (`07:10`)**: `gerbang_tutup` 1.655 (82,8%), `telat_menyesal` 317 (15,8%), `ditolak` 23 (1,1%), `sempurna` 3 (0,1%), `aman` 2 (0,1%).
+   - **Normal 90% + Hard 90% (`07:52`, lupa alarm)**: `gerbang_tutup` 2.000 (100,0%).
+   - **Normal 90% + Hard 90% + Extreme 90% (`08:02`)**: `gerbang_tutup` 2.000 (100,0%).
+   - **Normal 90% + Retry 90% (`08:07`)**: `gerbang_tutup` 2.000 (100,0%).
+   - **Extreme best 90% + 2 retry (`08:30` clamp)**: `just_one_more` 2.000 (100,0%).
+5. **Regresi penuh**: seluruh 8 ending (`ditolak`, `gerbang_tutup`, `telat_menyesal`, `drama`, `aman`, `sempurna`, `before_everyone`, `just_one_more`), acceptance tests M13 (FPS-independence 30/60/120 Hz & frame gap 100–250 ms, DPR/resize, pointercancel, audio adapter), dan M15 (Encore persistensi/isolasi) lulus tanpa error.
+6. **Yang BELUM diuji pada sesi ini (jujur, tidak diklaim lulus):**
+   - Playtest musikal manusia terhadap 3 draft chart (`Normal`, `Hard`, `Extreme` — status masih `draft-unplaytested`).
+   - Uji browser desktop & HP fisik nyata lewat `file://` dan HTTP(S) (audio playback aktual, sentuh multitouch, resize/orientasi, `prefers-reduced-motion`, reload, tab hide/show, console).
+   - Benchmark FPS renderer Canvas 2D nyata pada perangkat fisik (perangkat, browser, viewport/DPR, durasi pengukuran, median/p95 frame interval bagian terpadat Extreme, definisi dropped frames).
+   - Verifikasi hak publikasi/distribusi soundtrack `aset/rhythm/one-more-night.mp3` (blocker publikasi).
+
 ## Masalah terbuka
 
 - Koleksi berbasis penyimpanan browser. Jika akses ditolak, koleksi hanya tersedia selama halaman terbuka.
@@ -274,7 +297,7 @@ Hasil pengujian aktual terotomasi (Node.js `v26.13.1`):
 
 ## Berikutnya
 
-- **M16 — Balancing, regresi, rilis** (menunggu persetujuan pemilik sebelum mulai).
+- Menunggu pemilik menyelesaikan playtest perangkat fisik/browser nyata, benchmark FPS jika diinginkan, verifikasi hak publikasi soundtrack `aset/rhythm/one-more-night.mp3`, dan keputusan pengarsipan `update/V1.1/` sebelum menaikkan versi menu dari `V1.0` ke `V1.1` untuk rilis publik.
 
 ## Ide/pertanyaan
 

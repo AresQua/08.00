@@ -11,17 +11,18 @@ Untuk kamu (manusia), bukan untuk Codex.
 | `HANDOFF.md` | Catatan serah-terima antar sesi |
 | `PROMPT_MULAI.txt` | Prompt untuk sesi pertama |
 | `PROMPT_LANJUT.txt` | Prompt untuk sesi-sesi berikutnya |
-| `data/` | Isi game: aksi, item, ending, konfigurasi (sudah terisi) |
-| `tools/cek-data.js` | Pemeriksa konsistensi data (opsional, butuh Node.js) |
-| `js/`, `css/`, `index.html` | Kosong/kerangka. Ini yang akan dibangun Codex |
+| `data/` | Isi game: aksi, item, ending, konfigurasi, dan draft chart rhythm (`rhythm-charts.js`) |
+| `aset/` | Logo aplikasi dan soundtrack final rhythm (`aset/rhythm/one-more-night.mp3`) |
+| `tools/cek-data.js` | Pemeriksa konsistensi data game (`node tools/cek-data.js`, opsional butuh Node.js) |
+| `tools/cek-chart-draft.js` | Pemeriksa struktur draft chart dan hash SHA256 audio (`node tools/cek-chart-draft.js`) |
+| `js/`, `css/`, `index.html` | Engine murni, modul prolog/rhythm (DOM + Canvas 2D), skin per fase, dan antarmuka |
 
 ## Langkah
-1. Taruh seluruh isi paket ini dalam satu folder proyek, misalnya `E:\Rasyid\Game\08.00`.
-2. Buka folder itu di VS Code, lalu buka Codex di sana.
-3. Sesi pertama: tempel isi `PROMPT_MULAI.txt`.
-4. Setiap sesi berikutnya: tempel isi `PROMPT_LANJUT.txt`.
-5. Tiap selesai satu task, uji dulu dengan klik dua kali `index.html`, baru lanjut.
-6. Simpan versi dengan Git (commit) setiap satu task selesai, supaya mudah kembali kalau ada yang rusak.
+1. Klik dua kali `index.html` untuk memainkan alur penuh lewat protokol `file://` (mulai dari prolog malam 22:30 hingga 3 fase pagi).
+2. Untuk playtest atau kalibrasi offset/segmen chart rhythm secara langsung tanpa melalui cerita, buka `index.html?rhythm=Normal` (atau `Hard` / `Extreme`).
+3. Untuk menguji seed deterministik tertentu, tambahkan `?seed=8` pada URL.
+4. Untuk memeriksa konsistensi data dan chart setelah penyuntingan, jalankan `node tools/cek-data.js` dan `node tools/cek-chart-draft.js`.
+5. Simpan versi dengan Git (commit) setiap satu milestone selesai dan teruji.
 
 Sejauh yang kutahu, Codex membaca `AGENTS.md` di akar proyek secara otomatis. Tapi `PROMPT_MULAI.txt` tetap menyebutnya eksplisit supaya aman. Cek dokumentasi resmi Codex kalau ada perubahan.
 
