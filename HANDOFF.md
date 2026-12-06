@@ -2,16 +2,20 @@
 
 ## Status terakhir
 
-- M0–M9 selesai. Pemilik mengonfirmasi seluruh pengujian telah selesai.
-- Peluang kejadian disetel di M9. Data aksi dan teks ending tetap memakai berkas asli. `node tools/cek-data.js` melaporkan 37 aksi dan 0 peringatan.
+- **M12 (V1.1 — The Night Before)** selesai dan lulus seluruh pengujian logika/data. `AGENTS.md`, `SPEC.md`, dan `TASKS.md` root sudah disinkronkan dengan paket `update/V1.1/` termasuk kontrak arsitektur hybrid **HTML DOM/CSS + Canvas 2D** (`RENDERER_ARCHITECTURE.md`) dan kontrak draft chart (`CHART_ANALYSIS.md`).
+- `data/config.js` memuat konfigurasi `prolog` dan `rhythm`; `js/prolog.js` (`GAME.Prolog`) menyediakan resolusi prolog murni tanpa DOM; `js/engine.js` mendukung `Engine.baru(seed, hasilProlog)` tervalidasi dengan baseline `Engine.baru(seed)` tetap `07:00` (420). Belum ada perubahan UI, skin, menu, versi `V1.0`, atau pemuatan `data/rhythm-charts.js` di `index.html`.
+- `node tools/cek-data.js` melaporkan `37` aksi, `0` peringatan, jalur sempurna `53` menit (`7:53`). `node tools/cek-chart-draft.js` melaporkan `0 kesalahan struktur. Belum playtest.`
+- M0–M11 V1.0 tetap utuh. Menunggu persetujuan pemilik sebelum melanjutkan ke M13.
 
 ## Keputusan yang sudah final
 
-- Tiga fase berurutan: rumah, perjalanan, dan gerbang dome. Setiap fase memiliki berkas skin JS dan CSS sendiri.
+- Tiga fase pagi berurutan: rumah, perjalanan, dan gerbang dome; didahului prolog malam 22:30 pada V1.1. Setiap fase memiliki berkas skin JS dan CSS sendiri.
+- Arsitektur tampilan V1.1 memakai hybrid **HTML DOM/CSS + Canvas 2D**: story/menu/hasil/dialog/status bar HP (jam diegetic) dan HUD/kontrol aksesibel rhythm menggunakan DOM/CSS, sedangkan playfield rhythm (M13) wajib memakai satu Canvas 2D dengan judgment murni terpisah dari renderer dan adapter audio/input.
+- Soundtrack final lokal `aset/rhythm/one-more-night.mp3` (151.200 s) dan tiga draft chart di `data/rhythm-charts.js` dipakai sebagai titik awal M13 (tidak memakai aset 28 detik atau chart lama).
 - UI ala aplikasi HP memakai tema dan tata letak berbeda per fase.
 - Masuk setelah 08:00 dan sampai 08:15 menghasilkan `telat_menyesal` jika tiket dan ID valid.
 - Hujan diundi sekali. Kejadian lain diundi saat aksi terkait dijalankan. Ramalan cuaca memakai peluang dari konfigurasi.
-- HTML, CSS, dan JavaScript biasa melalui `file://`.
+- HTML, CSS, dan JavaScript biasa melalui `file://` tanpa `fetch()` lokal, CDN, npm, framework, WebGL, WebGPU, atau WASM.
 
 ## Uji M0
 
@@ -147,12 +151,51 @@ Buka `index.html?seed=10`, kemas tas dengan rapi, berangkat, dan pilih ojol. Di 
 
 Buka Rutinitas. Kartu aksi awalnya menyembunyikan durasi. Tekan **Hint** dan tunggu 10 detik. Durasi hilang dan tombol menjadi **Hint habis**. Di Perjalanan dan Gerbang, jatah baru tersedia saat kartu aksi ditampilkan. Harga tidak ikut disembunyikan. Main ulang mengembalikan jatah semua fase. Langkah ini lulus di Chrome headless lewat file lokal.
 
+## Uji M12
+
+Pengujian M12 dijalankan dengan Node.js `v26.13.1` (Node VM memuat seluruh skrip inti dan data sesuai urutan `index.html`) serta kedua skrip pemeriksa di `tools/`:
+
+1. `node tools/cek-data.js`: `OK`, `jumlah aksi: 37 | peringatan: 0`, jalur sempurna `53 menit -> selesai 7:53`, jalur semua bagus `64 menit`. Pemeriksa `GAME.Simulasi.periksaData()` kini juga memvalidasi blok `config.prolog` dan `config.rhythm`.
+2. `node tools/cek-chart-draft.js`: `Normal: 358 note, 0 chord, valid`, `Hard: 657 note, 0 chord, valid`, `Extreme: 972 note, 32 chord, valid`, `0 kesalahan struktur. Belum playtest.`
+3. **Seluruh 10 contoh tabel `BALANCING.md` + idempotensi `Prolog.selesaikan`:**
+   - Secret skip → `330` (`05:30`), alarm aktif, jam malam `1350` (`22:30`).
+   - Normal 35% → `390` (`06:30`), alarm aktif.
+   - Normal 70% → `420` (`07:00`), alarm aktif.
+   - Normal 100% → `420` (`07:00`), alarm aktif.
+   - Normal 35% + retry 40% → `405` (`06:45`), alarm aktif.
+   - Normal 90% + retry 90% → `487` (`08:07`), alarm lupa.
+   - Normal 70% + Hard 70% → `420` (`07:00`), alarm aktif.
+   - Normal 90% + Hard 90% → `472` (`07:52`), alarm lupa.
+   - Normal 90% + Hard 90% + Extreme 90% → `482` (`08:02`), alarm lupa.
+   - Extreme dicapai dengan best 90% + 2 retry → `510` (`08:30`, clamp dari `512` / `08:32`), alarm lupa.
+4. **Batas akurasi 50% dan 85% tanpa pembulatan:** `49.99` (`rendah`, gagal clear, Lanjut ditolak, `06:30`), `50` (`sedang`, clear, `07:00`), `84.99` pada 2 attempt (`sedang`, `07:00`, alarm aktif), `85` pada 1 attempt (`tinggi`, `07:00`, alarm aktif) vs 2 attempt (`tinggi`, `07:52`, alarm lupa), serta Extreme selesai `<50%` (`extremeSelesai: true`, `extremeClear: false`, `+10` menit).
+5. **Jam malam modulo 1440 (`0..5` attempt):** `1350 (22:30)`, `1380 (23:00)`, `1410 (23:30)`, `0 (00:00)`, `30 (00:30)`, `60 (01:00)`; `<0` dan `>5` melempar `RangeError`.
+6. **Limit 5 attempt, skip 14.9/15 detik, abort teknis, dan validasi ketat:** `pilihSkip` pada `14.9` detik ditolak dan pada `15` detik diterima; skip setelah Play ditolak; attempt ke-6, lompat stage, mulai bukan `Normal`, retry attempt 1, retry beda stage, Lanjut setelah gagal `<50%`, Lanjut dari `Extreme`, dan input kosong/invalid ditolak. Abort teknis sebelum 1 hasil sah jatuh ke fallback `07:00` (`420`, alarm aktif, bukan secret `05:30`); abort teknis sesudah hasil sah memakai hasil sah terdahulu.
+7. **Integrasi `Engine.baru(seed, hasilProlog)` & batas `08:15` (`495`):**
+   - Input invalid melempar error tanpa merusak state aktif sebelumnya.
+   - Bangun `08:30` (`510 > 495`): `state.akhir === "gerbang_tutup"`, `Engine.daftarAksi()` kosong, `Engine.jalankan()` ditolak, `state.log[0].jenis === "prolog"`, dan meter/baterai/item awal tidak berubah.
+   - Bangun `08:07` (`487 <= 495`) dan simulasi tepat `08:15` (`495`): `state.akhir === null`, aksi pagi tersedia; aksi pertama pada `495` memajukan waktu `> 495` dan memicu `gerbang_tutup` sesuai aturan lama.
+8. **Regresi baseline V1.0 & urutan skrip `index.html`:**
+   - `Engine.baru(8)` (tanpa opsi) + jalur uji M1 → `sempurna` pada menit `473` (`07:53`), `state.prolog === null`, `state.log` tidak berisi entri prolog.
+   - Keenam ending lama (`ditolak`, `gerbang_tutup`, `telat_menyesal`, `drama`, `aman`, `sempurna`) seluruhnya lulus verifikasi deterministik.
+   - `GAME.Simulasi.jalankan(2000, 8)` lulus (2000/2000 run selesai tanpa error: 47 ditolak, 1.023 gerbang tutup, 786 telat menyesal, 0 drama, 48 aman, 96 sempurna).
+   - Urutan dan sintaks seluruh 18 skrip di `index.html` valid (`js/prolog.js` dimuat sebelum `js/engine.js`, `data/rhythm-charts.js` belum dihubungkan, label `V1.0` utuh).
+9. **Catatan keterbatasan uji browser pada sesi M12:** Percobaan menjalankan `chrome.exe --headless=new --dump-dom` dari PowerShell di sandbox sesi ini keluar tanpa menghasilkan output DOM/console (0 baris), sehingga verifikasi pembukaan `index.html` melalui protokol `file://` di browser nyata belum terukur otomatis pada sesi ini dan perlu diperiksa dengan membuka `index.html` langsung di browser. Uji console cepat di browser: jalankan `GAME.Prolog.selesaikan({ skip: true })` (`menitBangun === 330`), `GAME.Engine.baru(8)` (baseline `420`), dan `GAME.Simulasi.periksaData()` (`OK`).
+
 ## Masalah terbuka
 
 - Koleksi berbasis penyimpanan browser. Jika akses ditolak, koleksi hanya tersedia selama halaman terbuka.
+- Hak distribusi/publikasi soundtrack `aset/rhythm/one-more-night.mp3` (lagu AI generatif pemilik) belum diverifikasi — menjadi blocker publikasi sebelum rilis publik V1.1.
+- Draft beatmap `data/rhythm-charts.js` berstatus `draft-unplaytested`; belum divalidasi secara musikal maupun playtest perangkat nyata (dikerjakan di M13–M16).
+- Verifikasi buka `index.html` via `file://` di browser nyata setelah penambahan `<script src="js/prolog.js">` belum terukur otomatis di sesi M12 karena Chrome headless CLI tidak mengeluarkan output di sandbox.
 
 ## Asumsi dan catatan teknis
 
+- Penomoran milestone V1.1 di `TASKS.md` dimulai dari `M12` hingga `M16` sesuai `update/V1.1/TASKS.md` (berbeda dari pesan commit poles V1.0 pasca-M11 yang sebelumnya sempat memakai label `M12`–`M21` di riwayat Git).
+- `GAME.Prolog` menyediakan API murni: `buatSesi()`, `opsiBerikut(sesi)`, `catatAttempt(sesi, entri)`, `pilihSkip(sesi, opsi)`, `jamMalam(jumlahAttempt)`, `kategoriAkurasi(akurasi)`, `validasi(masukan)`, dan `selesaikan(masukan)`.
+- `GAME.Engine.baru(seed, hasilProlog)` selalu menghitung ulang hasil resolusi melalui `GAME.Prolog.selesaikan(hasilProlog)` dari daftar `attempt` / `skip` / `abortTeknis` agar nilai `menitBangun` dan `alarmAktif` tidak dapat dimanipulasi oleh caller UI. Memanggil `Engine.baru(seed)` tanpa argumen kedua tetap identik dengan baseline V1.0 (`menit: 420`, `prolog: null`).
+- Pada `config.rhythm.offsetDefaultMs` (default `0`), konvensi tanda yang didokumentasikan di `SPEC.md` adalah nilai positif memajukan waktu pembacaan terhadap clock audio (`waktuEfektifMs = songTimeMs + offsetMs`).
+- Strategi staging Git per milestone: M12 hanya men-stage 9 file perubahan M12 (`AGENTS.md`, `SPEC.md`, `TASKS.md`, `HANDOFF.md`, `data/config.js`, `js/prolog.js`, `js/engine.js`, `js/simulasi.js`, `index.html`). File untracked paket V1.1 untuk M13 (`aset/rhythm/one-more-night.mp3`, `data/rhythm-charts.js`, `tools/cek-chart-draft.js`) direncanakan di-stage pada M13; folder referensi `update/V1.1/` dipertahankan utuh hingga keputusan rilis/pengarsipan pada M16.
 - Seed dari URL berlaku saat halaman dimuat. Tombol **Main lagi** memilih seed baru tanpa membaca URL. Saat gagal masuk, layar menampilkan jam berakhirnya permainan.
 - QR adalah ilustrasi tiket dalam game. Antrean selesai dalam satu aksi engine, sehingga meter berpindah langsung dari kosong ke penuh. Daftar larangan diambil dari kalimat pertama email panitia.
 - Ringkasan berangkat ditutup lewat tombol lanjut. Penanda bergerak sebelum engine menjalankan aksi moda. Jeda visual ini tidak dihitung sebagai waktu permainan dan dilewati jika preferensi kurangi animasi aktif.
@@ -166,8 +209,8 @@ Buka Rutinitas. Kartu aksi awalnya menyembunyikan durasi. Tekan **Hint** dan tun
 
 ## Berikutnya
 
-- Semua milestone awal selesai.
+- **M13 — Audio, analisis dan rhythm MVP** (menunggu persetujuan pemilik sebelum mulai).
 
 ## Ide/pertanyaan
 
-- Belum ada.
+- Menjelang M16, perlu konfirmasi pemilik apakah folder referensi `update/V1.1/` (termasuk `master-timing.json`) ikut di-track di Git atau dikeluarkan dari paket rilis publik.

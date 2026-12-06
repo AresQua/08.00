@@ -1,22 +1,26 @@
-# SPEC.md — 08.00
+# SPEC.md — 08.00 (V1.1 — The Night Before)
 
 ## 1. Konsep singkat
-Game puzzle berbasis pilihan. Pemain bangun **07:00**, konser vocaloid mulai **08:00**. Pemain harus menghemat waktu tapi tetap sampai **rapi, pantas, perlengkapan lengkap, tanpa barang tertinggal atau rusak**. Game selesai ketika pemain masuk ruangan konser (atau gagal/telat, lihat ending).
+Game puzzle berbasis pilihan dengan prolog rhythm game singkat pada malam sebelum konser. Pada prolog malam (mulai **22:30**), pemain membuka aplikasi rhythm game di HP karakter; keputusan bermain, mengulang, atau langsung tidur menentukan jam bangun pagi dan apakah alarm terpasang. Pada pagi hari (baseline **07:00**), konser vocaloid mulai **08:00**. Pemain harus menghemat waktu tapi tetap sampai **rapi, pantas, perlengkapan lengkap, tanpa barang tertinggal atau rusak**. Game selesai ketika pemain masuk ruangan konser (atau gagal/telat, lihat ending).
 
-Genre: choice-driven management puzzle. Presentasi: **antarmuka aplikasi HP**, dengan **tampilan berbeda di tiap fase**. Bukan visual novel murni.
+Genre: choice-driven management puzzle + prolog rhythm game. Presentasi: **antarmuka aplikasi HP**, dengan **tampilan berbeda di tiap fase**. Bukan visual novel murni.
 
-## 2. Tiga fase (urutan tetap)
-1. **Rumah** — persiapan, 07:00 dan seterusnya.
+## 2. Urutan fase (tetap)
+0. **Prolog — The Night Before (Malam 22:30)** — aplikasi rhythm game di HP karakter sebelum tidur (V1.1, opsional untuk engine: `Engine.baru(seed)` tanpa opsi tetap memulai langsung di baseline pagi 07:00).
+1. **Rumah** — persiapan pagi, mulai pada jam bangun hasil prolog (baseline 07:00).
 2. **Perjalanan** — dari rumah ke dome.
 3. **Gerbang dome** — antre, pemeriksaan, masuk.
 
-Fase pindah otomatis ketika aksi penutup fase dilakukan (`berangkat`, salah satu `moda_*`). Game berakhir saat `masuk_ruangan`, saat ending paksa (`efek.akhir`), atau saat jam melewati batas masuk.
+Fase pagi pindah otomatis ketika aksi penutup fase dilakukan (`berangkat`, salah satu `moda_*`). Game berakhir saat `masuk_ruangan`, saat ending paksa (`efek.akhir`), atau saat jam melewati batas masuk.
 
 ## 3. Waktu
-- Jam game dalam **menit sejak 00:00**. Mulai 420 (07:00). Konser 480 (08:00). Batas masuk 495 (08:15). Lihat `data/config.js`.
-- Setiap aksi punya `durasi` (menit) yang memajukan jam.
+- **Waktu pagi** dalam **menit sejak 00:00**: baseline mulai `420` (07:00), konser `480` (08:00), batas masuk `495` (08:15). Lihat `data/config.js`. Durasi aksi lama dan batas 08:00 / 08:15 tidak diubah oleh V1.1.
+- **Waktu malam (prolog)**: mulai `1350` (22:30). Setiap percobaan rhythm sah yang diselesaikan menambah `+30` menit (termasuk Retry sah). Tampilan jam pada status bar HP memakai `menitTotal % 1440` (`22:30`, `23:00`, `23:30`, `00:00`, `00:30`, `01:00`). Menunggu di layar pembuka tidak memajukan jam cerita.
+- **Jam bangun hasil prolog**: berada pada rentang `330` (05:30) sampai clamp maksimum `510` (08:30), dihitung sekali saat resolusi prolog (lihat bagian 12).
+- **Aturan bangun lewat 08:15**: jika `menit > menitBatasMasuk` (`> 495`) saat pagi dimulai, `Engine.baru(seed, hasilProlog)` langsung menetapkan `state.akhir = "gerbang_tutup"` (di M15 dievaluasi dengan prioritas secret ending bila memenuhi syarat `just_one_more`) sehingga aksi pagi tidak dapat dijalankan; UI M14 menampilkan narasi bangun terlebih dahulu sebelum layar ending. Bangun tepat `08:15` (`495`) tetap mengikuti aturan lama.
+- Setiap aksi pagi punya `durasi` (menit) yang memajukan jam.
 - **Aksi paralel:** aksi bisa memulai proses latar (`paralel`), misalnya mengisi powerbank. Proses berjalan selama jam maju oleh aksi lain, selesai otomatis, dan bisa batal (`batalJikaSudah`).
-- Jalur sempurna (tanpa kejadian acak) = 53 menit, selesai 07:53, slack sekitar 7 menit. Jalur "semua aksi bagus" = 64 menit, jadi tidak muat: pemain harus memilih. Angka final disetel lewat simulasi (task M9).
+- Jalur sempurna baseline (tanpa kejadian acak) = 53 menit, selesai 07:53, slack sekitar 7 menit. Jalur "semua aksi bagus" = 64 menit, jadi tidak muat: pemain harus memilih. Angka final baseline disetel lewat simulasi (task M9).
 
 ## 4. State
 ```
@@ -29,9 +33,14 @@ state = {
   selesai: [id aksi yang sudah dilakukan],
   paralel: [{ id, sisaMenit, ... }],
   cuaca: { hujan: boolean },         // dilempar SEKALI di awal game
-  seed, log: [peristiwa untuk ringkasan akhir]
+  prolog: HasilProlog | null,        // ringkasan resolusi prolog tervalidasi, atau null pada baseline
+  seed, log: [peristiwa untuk ringkasan akhir],
+  akhir: idEnding | null
 }
 ```
+- `Engine.baru(seed)` (tanpa argumen kedua, atau `null`/`undefined`): baseline V1.0 dengan `menit = 420` (07:00), `prolog = null`, `log = []`.
+- `Engine.baru(seed, hasilProlog)`: memvalidasi dan menghitung ulang masukan melalui `GAME.Prolog.selesaikan(hasilProlog)` (melempar error bila tidak valid), menetapkan `state.menit = prolog.menitBangun`, menyimpan `state.prolog`, dan mencatat entri awal `{ id: "prolog", fase, menit, jenis: "prolog", ... }` pada `state.log`.
+- Prolog **tidak mengubah** `hpBaterai`, `uang`, `kerapian`, `stamina`, atau status awal `item` (sesuai lingkup V1.1).
 - **Kerapian** (0-10, awal 5) mencakup rapi dan pantas.
 - **Stamina** (0-10, awal 5).
 - **Uang** (awal Rp100.000, tidak boleh negatif; aksi berbayar terkunci jika uang kurang).
@@ -88,11 +97,11 @@ state = {
 Aturan engine yang bukan data:
 - Aksi dengan `eksklusif` yang sama: setelah satu dipilih, sisanya terkunci.
 - Jika tidak ada aksi yang tersedia dan game belum selesai: ending `ditolak`.
-- Jika `menit > menitBatasMasuk` setelah aksi apa pun: ending `gerbang_tutup`.
+- Jika `menit > menitBatasMasuk` setelah aksi apa pun (atau sejak awal pagi hasil prolog): ending `gerbang_tutup`.
 - Efek angka selalu di-clamp ke batas meter di `config.js`.
 
 ## 7. Ending (`data/ending.js`)
-Prioritas evaluasi:
+Prioritas evaluasi baseline (V1.0):
 1. `ditolak` — tiket tidak valid atau `id` tidak dibawa, atau jalan buntu.
 2. `gerbang_tutup` — jam lewat 08:15.
 3. `telat_menyesal` — masuk antara 08:01 dan 08:15. **Bukan kalah langsung.** Teksnya menggambarkan penyesalan: semua orang membicarakan lagu pembuka yang terlewat.
@@ -100,6 +109,10 @@ Prioritas evaluasi:
    - 0 masalah: `sempurna`
    - 1-2: `aman`
    - >= 3: `drama`
+
+Secret ending V1.1 (diimplementasikan di **M15**):
+- **`before_everyone` (Before Everyone):** khusus jalur secret skip (`Before the Sunrise`), masuk `<= 07:30` (`450`) dengan tiket & ID valid dan nol masalah. Dievaluasi setelah validasi tiket/ID dan batas gerbang, dan sebelum `sempurna`. Narasi kesempatan menyaksikan soundcheck sebelum konser (tidak menjanjikan akses backstage). Bila gagal syarat, ending lama berlaku.
+- **`just_one_more` (Just One More):** subtipe gagal yang hanya menggantikan `gerbang_tutup` (bukan `ditolak`) jika pemain menyelesaikan 5 percobaan sah pada prolog dengan `>= 1` retry dan benar-benar melewatkan akses karena gerbang tutup. Jangan memaksa ending ini hanya karena skor.
 
 Teks tambahan kondisional ada di `GAME.endingTambahan`; umpan balik di `GAME.umpanBalik`.
 
@@ -109,9 +122,9 @@ Layar ending menampilkan: judul, teks cerita, jam masuk, status tiap barang, met
 
 ### 8.1 Bingkai tetap (semua fase)
 Bingkai HP berukuran 390x844 di tengah layar. Berisi, dari atas:
-- **Status bar:** jam game, sinyal, baterai HP (angka sungguhan dari `hpBaterai`).
+- **Status bar:** jam game, sinyal, baterai HP (angka sungguhan dari `hpBaterai`; saat prolog menampilkan jam malam diegetic 22:30+).
 - **Area skin:** isi berubah tiap fase (8.2).
-- **HUD:** sisa waktu menuju 08:00, tiga meter, tombol "Tas" (laci inventaris/checklist barang).
+- **HUD:** sisa waktu menuju 08:00, tiga meter, tombol "Tas" (laci inventaris/checklist barang). Disembunyikan selama prolog malam.
 - **Toast/notifikasi hasil aksi:** teks `teksKena`/`teksLuput`/`teks` muncul sebentar setelah aksi.
 
 ### 8.2 UI custom per fase (inti desain, jangan diseragamkan)
@@ -122,9 +135,14 @@ Skin.render(state, fase, tampilan)// tampilan = daftar aksi tersedia/terkunci
 Skin.unmount()
 ```
 
+**Prolog — The Night Before (skin `prolog` / `rhythm`, M13–M14)**
+- Tema: layar malam aplikasi rhythm game pada HP karakter.
+- Arsitektur tampilan hybrid **HTML DOM/CSS + Canvas 2D** (lihat bagian 13): pembuka, menu, hasil skor, dialog, status bar HP (jam diegetic), dan HUD/kontrol aksesibel rhythm menggunakan HTML DOM/CSS; playfield rhythm wajib menggunakan satu Canvas 2D.
+- **Diegetic UI:** Jam malam **hanya** tampil pada status bar HP fiktif (mulai `22:30`, bertambah `30` menit per lagu sah selesai termasuk Retry, tetap terbaca pada kartu hasil termasuk layar HP kecil, tanpa kedipan/warna peringatan, tanpa jam sistem komputer). Tidak boleh menampilkan jam cerita, waktu tersisa konser, penalti, label risiko, atau prediksi jam bangun di kartu skor, dialog hasil, toast, tooltip, HUD rhythm, tombol, atau countdown.
+
 **Fase 1 — Rumah (skin `rumah`)**
 - Tema: pagi hangat. Krem/peach, sudut membulat, bayangan lembut. Tipografi ramah.
-- Struktur: **layar kunci** sebentar (alarm + tumpukan notifikasi: alarm, teman, panitia, cuaca), lalu aplikasi **"Rutinitas"**.
+- Struktur: **layar kunci** sebentar (alarm + tumpukan notifikasi: alarm, teman, panitia, cuaca), lalu aplikasi **"Rutinitas"**. Pada M14, layar kunci menampilkan jam bangun aktual, status alarm (aktif/lupa), serta narasi sebab dari hasil prolog (termasuk adegan eksklusif *Before the Sunrise* pada `05:30`).
 - Aksi dikelompokkan dalam kartu per `grup` (Badan, Pakaian, Perut, Tas, Lain-lain) dengan gaya daftar tugas.
 - Komponen khusus: **cincin progres powerbank** (proses paralel), checklist barang yang **sengaja tidak lengkap** (tidak mencantumkan "screenshot tiket" dan "baca email panitia").
 - Animasi: jam di layar kunci bergerak saat waktu maju; kartu aksi yang selesai "dicoret".
@@ -150,16 +168,122 @@ Durasi kartu tersembunyi secara default. Tombol **Hint** menampilkan durasi sela
 index.html
 AGENTS.md  SPEC.md  TASKS.md  HANDOFF.md  PANDUAN.md
 PROMPT_MULAI.txt  PROMPT_LANJUT.txt
-data/   config.js  items.js  fase-rumah.js  fase-perjalanan.js  fase-gerbang.js  ending.js   (sudah terisi)
-tools/  cek-data.js   (opsional, butuh Node.js: node tools/cek-data.js)
-js/     rng.js  kondisi.js  engine.js  ending.js  penyimpanan.js  ui-inti.js  app.js  simulasi.js
-js/skin/ skin-rumah.js  skin-perjalanan.js  skin-gerbang.js
-css/    gaya-dasar.css  gaya-hud.css  skin-rumah.css  skin-perjalanan.css  skin-gerbang.css
+aset/
+  logo-08.png
+  rhythm/one-more-night.mp3          (soundtrack final V1.1, dihubungkan M13)
+data/
+  config.js  items.js  fase-rumah.js  fase-perjalanan.js  fase-gerbang.js  ending.js
+  rhythm-charts.js                   (draft chart V1.1, dihubungkan ke index.html di M13)
+tools/
+  cek-data.js                        (pemeriksa data game: node tools/cek-data.js)
+  cek-chart-draft.js                 (pemeriksa struktur chart & hash audio: node tools/cek-chart-draft.js)
+js/
+  rng.js  kondisi.js  prolog.js  engine.js  ending.js  penyimpanan.js  ui-inti.js  app.js  simulasi.js
+  (M13+: rhythm-engine.js, adapter audio/input, renderer Canvas 2D)
+js/skin/
+  skin-rumah.js  skin-perjalanan.js  skin-gerbang.js
+  (M13–M14: skin-rhythm.js / skin-prolog.js)
+css/
+  gaya-dasar.css  gaya-hud.css  skin-rumah.css  skin-perjalanan.css  skin-gerbang.css
+  (M13–M14: skin-rhythm.css / skin-prolog.css)
 ```
-Urutan `<script>` di `index.html`: data/* lalu rng, kondisi, engine, ending, penyimpanan, ui-inti, skin/*, app.
+Urutan `<script>` di `index.html` (M12): `data/*` (tanpa `rhythm-charts.js`) lalu `rng`, `kondisi`, `prolog`, `engine`, `ending`, `simulasi`, `penyimpanan`, `ui-inti`, `skin/*`, `app`. Pada M13, `data/rhythm-charts.js` dimuat sebelum modul rhythm engine.
 
 ## 10. Penyimpanan
 `js/penyimpanan.js` menyimpan: ending yang sudah ditemukan (untuk layar "Koleksi Ending") dan seed terakhir. Tidak menyimpan progres di tengah permainan (game pendek).
+Pada **M15**, penyimpanan diperluas secara kompatibel ke belakang untuk mencatat status pembukaan **Encore Mode** (terbuka setelah clear `Extreme` `>= 50%` pada prolog). Secret ending yang belum ditemukan tidak membocorkan judul atau syarat di Koleksi Ending. Encore Mode bebas memilih chart tersedia tanpa memengaruhi cerita, seed, atau koleksi ending.
 
 ## 11. Di luar cakupan (sengaja)
-Suara/musik, animasi karakter, multiplayer, konten konser, pembelian dalam game.
+Animasi karakter, Live2D, MV, multiplayer, cloud save, konten konser penuh, alarm manual, drag/drop, eksplorasi kamar penuh, WebGL/WebGPU/WASM, pembelian dalam game. (Audio lokal untuk prolog rhythm game termasuk cakupan V1.1.)
+
+## 12. Kontrak Prolog & Resolusi Deterministik (`js/prolog.js`, `data/config.js`)
+
+### 12.1 Pembukaan & Hidden Skip
+- Menu utama **Mulai** membuka layar malam `22:30` dengan tombol **Play** dominan. Tidak ada tombol Skip di awal.
+- Setelah `15` detik waktu nyata layar aktif terlihat tanpa menekan Play, muncul tautan kecil **"Tidur saja..."** di samping/bawah tanpa notifikasi, suara, countdown, label secret, atau perubahan fokus otomatis.
+- Hanya waktu layar terlihat yang dihitung: timer berhenti saat tab tersembunyi (`visibilitychange`), dibersihkan saat keluar, dan tidak terpicu ganda. Menunggu tidak memajukan jam cerita.
+- Menekan Play membatalkan jalur skip secara permanen dalam sesi tersebut. Memilih tidur hanya sah sebelum percobaan pertama, membuka jalur rahasia *Before the Sunrise* (`05:30`, alarm aktif).
+
+### 12.2 Sumber Kebenaran & Validasi Sesi
+- Sumber kebenaran adalah daftar attempt sah selesai: `attempt: [{ stage, accuracy, retry }]`, ditambah flag `skip` dan `abortTeknis`.
+- Urutan stage tetap: `["Normal", "Hard", "Extreme"]`.
+- Maksimum `5` percobaan sah selesai total (`config.prolog.maksAttempt`). Percobaan teknis yang gagal tidak dihitung dan tidak menghapus hasil terdahulu.
+- Aturan transisi:
+  - Attempt 1 wajib `stage === "Normal"` dan `retry === false`.
+  - Attempt berikutnya dengan `retry === true` wajib memakai `stage` yang sama dengan attempt sebelumnya.
+  - Attempt berikutnya dengan `retry === false` (Lanjut) wajib memiliki attempt sebelumnya yang clear (`accuracy >= 50`) dan naik tepat `+1` tingkat stage (`Normal → Hard`, `Hard → Extreme`). Tidak ada Lanjut dari `Extreme` dan tidak bisa lompat stage.
+  - Nilai `accuracy` wajib angka finite `0..100`.
+  - Invariant: `totalAttempt === stageTertinggiNomor + retryCount` (`Normal = 1`, `Hard = 2`, `Extreme = 3`).
+- `skip: true` hanya sah jika `attempt.length === 0` (dan pada sesi interaktif `detikAktif >= 15`).
+- `abortTeknis: true` sebelum 1 hasil sah → fallback baseline pagi `07:00` (`420`), alarm aktif (bukan secret `05:30`). Jika sudah ada `>= 1` hasil sah, resolusi memakai hasil sah terdahulu.
+- Input kosong (`attempt.length === 0`, `skip: false`, `abortTeknis: false`) atau melanggar aturan urutan ditolak oleh `GAME.Prolog.validasi` / `GAME.Prolog.selesaikan`.
+
+### 12.3 Rumus Resolusi (Semua Konstanta di `data/config.js`)
+- `akurasiTerbaik = max(attempt.accuracy)` — **tidak dibulatkan** sebelum penentuan kategori.
+- Kategori akurasi:
+  - `rendah`: `< 50`
+  - `sedang`: `>= 50` dan `< 85`
+  - `tinggi`: `>= 85`
+- Clear stage: `accuracy >= 50`.
+- Jam bangun dasar:
+  - Secret skip: `330` (`05:30`)
+  - Kategori `rendah`: `390` (`06:30`)
+  - Kategori `sedang`: `420` (`07:00`)
+  - Kategori `tinggi` dengan `totalAttempt === 1`: `420` (`07:00`)
+  - Kategori `tinggi` dengan `totalAttempt >= 2`: `472` (`07:52`)
+- Alarm: aktif (`true`) pada semua jalur **kecuali** kategori `tinggi` dengan `totalAttempt >= 2` (`false`, lupa memasang alarm).
+- Penalti (dihitung sekali saat resolusi, tidak pernah ditampilkan sebelum pagi):
+  - `+15` menit per `retry` sah selesai.
+  - `+10` menit jika `Extreme` telah diselesaikan (`attempt.some(a => a.stage === "Extreme")`).
+  - Clamp maksimum: `510` (`08:30`).
+
+| Jalur | Jam bangun | Alarm |
+|---|---|---|
+| Secret skip | 05:30 (330) | aktif |
+| Normal 35%, berhenti | 06:30 (390) | aktif |
+| Normal 70%, berhenti | 07:00 (420) | aktif |
+| Normal 100%, berhenti | 07:00 (420) | aktif |
+| Normal 35%, retry 40%, berhenti | 06:45 (405) | aktif |
+| Normal 90%, retry 90%, berhenti | 08:07 (487) | lupa |
+| Normal 70%, Hard 70%, berhenti | 07:00 (420) | aktif |
+| Normal 90%, Hard 90%, berhenti | 07:52 (472) | lupa |
+| Normal 90%, Hard 90%, Extreme 90% | 08:02 (482) | lupa |
+| Extreme dicapai dengan best 90%, 2 retry | 08:30 (510, clamp dari 08:32) | lupa |
+
+## 13. Kontrak Rhythm Game, Draft Chart, & Arsitektur Hybrid DOM + Canvas 2D (M13+)
+
+### 13.1 Aset & Kontrak Draft Chart (`data/rhythm-charts.js`)
+- Soundtrack final lokal: `aset/rhythm/one-more-night.mp3` (durasi container `151.200 s`, PCM decoded `151168 ms`, stereo 48 kHz, SHA256 `2adfc2050a5f38b2763e0d4ece7d042594d489863006b95b29e117e2f9635c6b`). Hak distribusi/publikasi harus dipastikan pemilik sebelum rilis publik.
+- Skrip klasik `data/rhythm-charts.js` mendefinisikan `GAME.rhythmCharts = { meta, charts }`:
+  - `meta.schemaVersion === 1`, `meta.lanes === 4`, `meta.audio`, `meta.sha256`, `meta.durationMs`, `meta.status` (saat ini `"draft-unplaytested"`).
+  - `charts.Normal`, `charts.Hard`, `charts.Extreme`: array `{ timeMs: integer, lane: integer 0..3 }`, terurut menaik oleh `timeMs` lalu `lane`.
+  - Setiap note diberi indeks identitas stabil oleh rhythm engine saat memuat chart.
+  - Chord = dua note bertimestamp sama (maksimal satu lane sisi kiri `0..1` dan satu sisi kanan `2..3`), dinilai independen.
+  - Semua `timeMs` absolut relatif awal audio (bukan countdown) dan tidak di-rescale memakai BPM. Durasi decoded di `meta` adalah batas sementara; runtime memeriksa durasi audio aktual.
+  - `update/V1.1/master-timing.json` hanya untuk analisis/editor offline, bukan data runtime dan tidak boleh di-`fetch` saat `file://`.
+  - Draft chart digunakan sebagai titik awal M13 (jangan membuat ulang otomatis tanpa alasan teknis terverifikasi); validasi struktural memakai `node tools/cek-chart-draft.js` dan revisi dilakukan berdasarkan playtest.
+
+### 13.2 Aturan Judgment Murni
+- 4 lane: `0..3` dipetakan ke keyboard `D` / `F` / `J` / `K` (`KeyD`, `KeyF`, `KeyJ`, `KeyK`) dan input sentuh multitouch.
+- Window judgment (dari `data/config.js`): Perfect `±45 ms`, Good `±100 ms`, Miss melewati `100 ms`.
+- Skor: Perfect `1000`, Good `500`, Miss `0`.
+- Akurasi: `(Perfect + 0.5 * Good) / jumlahNot * 100`.
+- Satu note hanya mendapat satu judgment; abaikan `key repeat`; input mengenai note terdekat yang belum dinilai pada lane tersebut; chord dua lane dinilai independen.
+
+### 13.3 Pemisahan Modul Hybrid HTML DOM/CSS + Canvas 2D
+- **Judgment/state murni** (mis. `js/rhythm-engine.js`, M13): tidak menyentuh Canvas, DOM, audio, atau timer browser. Menentukan judgment, combo, skor, akurasi, dan status selesai secara deterministik.
+- **Adapter audio & input**:
+  - Default `file://`: `HTMLAudioElement` dengan `src` relatif `aset/rhythm/one-more-night.mp3` (tanpa `fetch`). Mulai hanya dari gesture pemain; tangani reject `play()`, `error`, `stalled`/`waiting`, dan kesiapan audio. Web Audio API opsional hanya jika kompatibel dan teruji tanpa mewajibkan `decodeAudioData`/`fetch` lokal.
+  - Satu sumber waktu audio otoritatif per attempt (`audio.currentTime` atau `AudioContext` dengan mapping playback eksplisit); judgment menggunakan waktu input pada clock audio (bukan wall clock / callback render). Bila memakai `event.timeStamp`, validasi time origin dan catat ketidakpastian.
+  - Kalibrasi offset audio/input terpisah dari timestamp chart; konvensi tanda terdokumentasi (`waktuEfektifMs = songTimeMs + offsetMs`, default `offsetDefaultMs = 0`, nilai positif memajukan waktu pembacaan terhadap clock audio).
+  - Input pointer dengan `pointerId` independen, tangani `pointercancel`, multitouch, keyboard repeat, dan `blur`; hindari penilaian ganda antara Canvas dan tombol DOM aksesibel; batasi `touch-action` hanya pada area bermain (tanpa menonaktifkan zoom global).
+- **Renderer Canvas 2D**:
+  - Satu `<canvas>` 2D untuk playfield (lane, note, garis judgment, efek hit); hanya menerima snapshot state dan waktu audio.
+  - `requestAnimationFrame` hanya untuk render; posisi note dihitung dari `(timeMs - songTimeMs)` agar independen terhadap FPS dan tahan frame gap.
+  - Ukuran CSS mengikuti container; backing buffer mengikuti `devicePixelRatio` (dibatasi `config.rhythm.dprMaks = 2`), transform koordinat konsisten saat resize/orientasi tanpa mengubah ukuran CSS.
+  - Render hanya note dalam jendela terlihat + margin memakai indeks rentang pada chart terurut; satu RAF aktif per sesi; cache geometri/warna; hindari layout thrashing, alokasi besar per frame, atau blur/shadow/partikel berat. Mode `prefers-reduced-motion` hanya mengurangi efek kosmetik tanpa mengubah note, feedback utama, audio, window, skor, atau kesulitan.
+- **DOM HUD & Lifecycle**:
+  - Skor, combo, tombol pause, dan kontrol aksesibel berada di HTML DOM/CSS dan hanya diperbarui saat nilainya berubah (bukan setiap frame).
+  - Saat audio tidak maju, chart tidak maju. Pause otomatis saat tab tersembunyi, audio error, atau fokus hilang yang mengganggu; resume dari posisi audio benar dengan countdown. Gangguan teknis tidak menambah attempt atau penalti, dan tidak bisa dipakai untuk rollback attempt yang sudah selesai.
+  - Jika Canvas 2D tidak tersedia atau audio gagal: tampilkan pesan jelas dengan opsi ulang teknis atau keluar (tidak menjadi Secret Skip, tidak menawarkan chart bisu sebagai hasil sah; tidak wajib renderer DOM cadangan).
+  - Bersihkan seluruh RAF, listener keyboard/pointer, audio, dan timer pada setiap exit, restart, maupun Encore Mode.

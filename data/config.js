@@ -42,5 +42,54 @@ GAME.config = {
   ambang: { kerapianRendah: 3, staminaRendah: 2 },
 
   // Barang yang bisa terlupa saat packing asal.
-  barangBisaTerlupa: ["id", "powerbank", "lightstick", "kartuTransport"]
+  barangBisaTerlupa: ["id", "powerbank", "lightstick", "kartuTransport"],
+
+  // Aturan prolog malam (V1.1 — The Night Before).
+  prolog: {
+    menitMulaiMalam: 1350,        // 22:30
+    menitPerAttempt: 30,          // +30 menit per attempt sah selesai
+    menitPerHari: 1440,           // modulo jam 24 jam
+    tundaSkipDetik: 15,           // 15 detik layar aktif sebelum tautan skip muncul
+    maksAttempt: 5,               // maksimum 5 attempt sah selesai total
+    urutanStage: ["Normal", "Hard", "Extreme"],
+    ambangClear: 50,              // >= 50% dianggap clear stage
+    ambangAkurasi: {
+      sedang: 50,                 // rendah < 50, sedang >= 50 dan < 85
+      tinggi: 85                  // tinggi >= 85 (tanpa pembulatan)
+    },
+    menitBangunDasar: {
+      skip: 330,                  // 05:30 (Before the Sunrise)
+      rendah: 390,                // 06:30
+      sedang: 420,                // 07:00
+      tinggiSatuAttempt: 420,     // 07:00 (tinggi dengan 1 attempt)
+      tinggiBanyakAttempt: 472    // 07:52 (tinggi dengan >= 2 attempt)
+    },
+    penaltiRetryMenit: 15,        // +15 menit per retry sah selesai
+    penaltiExtremeMenit: 10,      // +10 menit jika Extreme selesai
+    menitBangunMaks: 510,         // clamp 08:30
+    minAttemptLupaAlarm: 2        // lupa alarm jika kategori tinggi && attempt >= 2
+  },
+
+  // Konstanta rhythm game & renderer Canvas 2D (V1.1, dipakai mulai M13).
+  rhythm: {
+    audioSrc: "aset/rhythm/one-more-night.mp3",
+    jumlahLane: 4,
+    tombolLane: ["KeyD", "KeyF", "KeyJ", "KeyK"],
+    windowMs: {
+      perfect: 45,
+      good: 100
+    },
+    skor: {
+      perfect: 1000,
+      good: 500,
+      miss: 0
+    },
+    bobotAkurasi: {
+      perfect: 1,
+      good: 0.5,
+      miss: 0
+    },
+    offsetDefaultMs: 0,           // positif memajukan waktu baca terhadap clock audio
+    dprMaks: 2
+  }
 };

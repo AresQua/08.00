@@ -96,6 +96,62 @@
       for (const id of daftar) periksaReferensi(Object.hasOwn(items, id), id, "item", nama);
     }
 
+    // Pemeriksaan konfigurasi prolog & rhythm V1.1.
+    const prolog = config.prolog;
+    if (!prolog) {
+      peringatan.push("config.prolog tidak ditemukan.");
+    } else {
+      if (!Array.isArray(prolog.urutanStage) || prolog.urutanStage.length === 0) {
+        peringatan.push("config.prolog.urutanStage harus array tidak kosong.");
+      }
+      if (!Number.isInteger(prolog.maksAttempt) || prolog.maksAttempt < 1) {
+        peringatan.push("config.prolog.maksAttempt harus bilangan bulat positif.");
+      }
+      if (!Number.isFinite(prolog.tundaSkipDetik) || prolog.tundaSkipDetik <= 0) {
+        peringatan.push("config.prolog.tundaSkipDetik harus > 0.");
+      }
+      if (!Number.isFinite(prolog.ambangClear) || prolog.ambangClear < 0 || prolog.ambangClear > 100) {
+        peringatan.push("config.prolog.ambangClear harus dalam rentang 0..100.");
+      }
+      const { sedang, tinggi } = prolog.ambangAkurasi ?? {};
+      if (!Number.isFinite(sedang) || !Number.isFinite(tinggi) || sedang < 0 || sedang >= tinggi || tinggi > 100) {
+        peringatan.push("config.prolog.ambangAkurasi tidak valid.");
+      }
+      if (!Number.isInteger(prolog.menitBangunMaks) || prolog.menitBangunMaks < config.menitMulai) {
+        peringatan.push("config.prolog.menitBangunMaks tidak valid.");
+      }
+      for (const [kunci, nilai] of Object.entries(prolog.menitBangunDasar ?? {})) {
+        if (!Number.isInteger(nilai) || nilai < 0 || nilai > prolog.menitBangunMaks) {
+          peringatan.push("config.prolog.menitBangunDasar." + kunci + " tidak valid.");
+        }
+      }
+    }
+
+    const rhythm = config.rhythm;
+    if (!rhythm) {
+      peringatan.push("config.rhythm tidak ditemukan.");
+    } else {
+      if (typeof rhythm.audioSrc !== "string" || !rhythm.audioSrc) {
+        peringatan.push("config.rhythm.audioSrc harus string tidak kosong.");
+      }
+      if (!Number.isInteger(rhythm.jumlahLane) || rhythm.jumlahLane < 1) {
+        peringatan.push("config.rhythm.jumlahLane harus bilangan bulat positif.");
+      }
+      if (!Array.isArray(rhythm.tombolLane) || rhythm.tombolLane.length !== rhythm.jumlahLane) {
+        peringatan.push("config.rhythm.tombolLane harus sejajar dengan jumlahLane.");
+      }
+      const { perfect, good } = rhythm.windowMs ?? {};
+      if (!Number.isFinite(perfect) || !Number.isFinite(good) || perfect <= 0 || perfect > good) {
+        peringatan.push("config.rhythm.windowMs tidak valid.");
+      }
+      if (!Number.isFinite(rhythm.offsetDefaultMs)) {
+        peringatan.push("config.rhythm.offsetDefaultMs harus angka finite.");
+      }
+      if (!Number.isFinite(rhythm.dprMaks) || rhythm.dprMaks < 1) {
+        peringatan.push("config.rhythm.dprMaks harus >= 1.");
+      }
+    }
+
     if (peringatan.length === 0) console.log("OK");
     else peringatan.forEach((pesan) => console.warn(pesan));
     return { ok: peringatan.length === 0, peringatan };

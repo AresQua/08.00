@@ -53,3 +53,23 @@ Centang `[x]` setelah selesai dan teruji. Jangan loncat milestone.
 
 ## M11 — Gulir, pembuka, dan eksplorasi
 - [x] Gulir halus ke segmen, animasi tutup panel, pembuka cerita, serta titik peta yang bisa diperiksa.
+
+## M12 — Kontrak prolog dan engine (V1.1 — The Night Before)
+- [x] Sinkronkan `SPEC.md`, `AGENTS.md`, `TASKS.md` root (termasuk kontrak hybrid HTML DOM/CSS + Canvas 2D dari `RENDERER_ARCHITECTURE.md` dan kontrak draft chart dari `CHART_ANALYSIS.md`), `data/config.js`, modul resolusi murni `js/prolog.js`, dan integrasi state/log `Engine.baru(seed, hasilProlog)` tervalidasi sambil mempertahankan baseline V1.0.
+- **Selesai jika:** semua 10 contoh `BALANCING.md`, batas akurasi 50/85% tanpa pembulatan, limit 5 attempt & aturan urutan, skip/abort teknis, batas gerbang 08:15, regresi seed 8 sempurna menit 473, keenam ending lama, dan `node tools/cek-data.js` (0 peringatan) lulus. Belum UI.
+
+## M13 — Audio, analisis dan rhythm MVP
+- [ ] Gunakan soundtrack final (`aset/rhythm/one-more-night.mp3`) dan tiga draft chart JS klasik (`data/rhythm-charts.js`); validasi (`node tools/cek-chart-draft.js`) dan koreksi berdasarkan playtest (jangan membuat ulang tanpa alasan teknis terverifikasi), checker chart dan judgment murni (tanpa DOM/Canvas/audio/timer), skin rhythm terpisah dengan satu Canvas 2D untuk playfield + DOM/CSS untuk HUD/kontrol, adapter audio/input (`HTMLAudioElement` default lokal, Web Audio opsional bila kompatibel `file://`), clock audio otoritatif, keyboard (`D/F/J/K`) + touch (`pointerId`), lifecycle dan fallback teknis.
+- [ ] Penuhi seluruh acceptance tests `RENDERER_ARCHITECTURE.md`: mapping note pada 30/60/120 Hz atau simulasi timestamp setara, frame gap 100–250 ms, FPS-independence pada clock audio identik, DPR/resize, chord & `pointercancel`, pause/resume, audio error, restart, keterbacaan 390×844 & mobile sempit, `file://` dan HTTP(S), serta 0 error console. Jangan klaim BPM, latency, atau playtest perangkat nyata tanpa pengukuran; laporkan jika perangkat nyata tidak tersedia.
+
+## M14 — Prolog, hidden skip dan narasi pagi
+- [ ] Hubungkan Mulai/restart ke prolog, timer 15 detik layar terlihat aktif, pilihan Play/Skip ("Tidur saja..."), stage/retry/limit, jam diegetic HP (22:30 + 30 menit/attempt sah), hasil skor tanpa informasi waktu/penalti, narasi bangun, transisi `Engine.baru` sekali, HUD pagi dan notifikasi alarm aktual. Adegan pagi eksklusif *Before the Sunrise*. Perbarui teks hardcode 07:00 termasuk pembuka/hint/ringkasan.
+- **Selesai jika:** uji 14.9/15 detik, tab hide, timer cleanup, tidak ada jam/penalti pada hasil, tampilan jam HP tiap attempt, semua contoh resolusi, batas gerbang, restart, koleksi lama, dan mobile/`file://` lulus.
+
+## M15 — Secret dan Encore
+- [ ] Implementasikan secret ending `before_everyone` dan `just_one_more` sesuai prioritas `SPEC.md`; cek kelayakan jalur tanpa mengubah baseline diam-diam; Encore Mode terbuka setelah clear `Extreme` (>= 50%) di prolog, penyimpanan `js/penyimpanan.js` tetap kompatibel, mode bebas terisolasi tanpa mengubah seed/cerita/koleksi, menu kembali aman.
+- **Selesai jika:** uji persistensi, `localStorage` ditolak, secret tidak bocor sebelum ditemukan, dan mode bebas tidak mengubah seed/ending lulus.
+
+## M16 — Balancing, regresi, rilis
+- [ ] Simulasi deterministik per cabang (mis. 2000 run dengan seed sama), uji jalur tercepat dan ending rahasia, semua 6 ending lama secara keseluruhan, UI HP 390×844, desktop/mobile, benchmark renderer nyata jika perangkat tersedia sesuai `RENDERER_ARCHITECTURE.md` (perangkat, browser, viewport/DPR, durasi, median/p95 frame interval, bagian terpadat Extreme, definisi dropped frames), audio, input, resize, reduced motion, reload, tab hide, console, penyimpanan, dan `file://`.
+- [ ] Catat yang belum diuji tanpa mengaku lulus. Perbarui `PANDUAN.md`, `HANDOFF.md`, dan versi menu `V1.1` hanya jika seluruh kriteria lulus; jika hak publikasi audio belum dipastikan, catat blocker publikasi. Satu milestone satu commit; jangan push.

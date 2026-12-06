@@ -5,12 +5,18 @@
   let state;
   let rng;
 
-  function baru(seed) {
+  function baru(seed, hasilProlog) {
+    let prolog = null;
+    if (hasilProlog !== undefined && hasilProlog !== null) {
+      if (!GAME.Prolog) throw new Error("Modul GAME.Prolog belum dimuat.");
+      prolog = GAME.Prolog.selesaikan(hasilProlog);
+    }
+
     seed = GAME.RNG.pilihSeed(seed);
     rng = GAME.RNG.buat(seed);
     state = {
       fase: config.urutanFase[0],
-      menit: config.menitMulai,
+      menit: prolog ? prolog.menitBangun : config.menitMulai,
       meter: Object.fromEntries(Object.entries(config.meter).map(([id, meter]) => [id, meter.awal])),
       hpBaterai: config.hp.bateraiAwal,
       item: Object.fromEntries(Object.entries(GAME.items).map(([id, item]) => [id, item.awal])),
@@ -18,11 +24,35 @@
       selesai: [],
       paralel: [],
       cuaca: { hujan: rng.peluang(config.peluang.hujan) },
+      prolog,
       seed,
       log: [],
       akhir: null
     };
-    periksaJalanBuntu();
+
+    if (prolog) {
+      catat("prolog", undefined, {
+        jenis: "prolog",
+        jalur: prolog.jalur,
+        skip: prolog.skip,
+        fallback: prolog.fallback,
+        totalAttempt: prolog.totalAttempt,
+        retryCount: prolog.retryCount,
+        stageTertinggi: prolog.stageTertinggi,
+        akurasiTerbaik: prolog.akurasiTerbaik,
+        kategoriAkurasi: prolog.kategoriAkurasi,
+        alarmAktif: prolog.alarmAktif,
+        menitMalamAkhir: prolog.menitMalamAkhir,
+        menitBangun: prolog.menitBangun
+      });
+    }
+
+    // Bangun lewat batas masuk (08:15) langsung gerbang_tutup; 08:15 tepat ikut aturan lama.
+    if (state.menit > config.menitBatasMasuk) {
+      state.akhir = "gerbang_tutup";
+    } else {
+      periksaJalanBuntu();
+    }
     return state;
   }
 
