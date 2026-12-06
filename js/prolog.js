@@ -368,6 +368,91 @@
     };
   }
 
+  function formatMenit(menit) {
+    const bersih = ((menit % cfg.menitPerHari) + cfg.menitPerHari) % cfg.menitPerHari;
+    return String(Math.floor(bersih / 60)).padStart(2, "0") + ":" + String(bersih % 60).padStart(2, "0");
+  }
+
+  // Narasi bangun pagi sesuai hasil prolog (tanpa menampilkan rumus; retry baru diungkap saat pagi).
+  function narasiPagi(prolog) {
+    if (!prolog) return null;
+    const jam = formatMenit(prolog.menitBangun);
+    const jamKonser = formatMenit(config.menitKonser);
+    const jamBatas = formatMenit(config.menitBatasMasuk);
+
+    if (prolog.jalur === "skip") {
+      return {
+        eksklusifSubuh: true,
+        judul: "Sebelum Matahari Terbit.",
+        teks: "Tadi malam kamu memilih meletakkan HP dan tidur lebih awal. Langit di luar masih biru gelap, kamar terasa tenang, dan masih banyak waktu sebelum konser pukul " + jamKonser + ".",
+        alarmTeks: jam + ". Alarm pagi aktif — kamu bangun lebih awal dengan kepala segar."
+      };
+    }
+
+    if (prolog.jalur === "fallback") {
+      return {
+        eksklusifSubuh: false,
+        judul: "Pukul " + jam + ". Alarm berbunyi.",
+        teks: "Tadi malam permainan sempat terhenti karena gangguan teknis dan kamu langsung tidur. Konser mulai pukul " + jamKonser + ", sementara semua barang masih berserakan.",
+        alarmTeks: jam + ". Bangun! Alarm pagi aktif."
+      };
+    }
+
+    if (!prolog.alarmAktif) {
+      const kalimatRetry = prolog.retryCount > 0
+        ? " Mengulang lagu tadi malam membuat waktu bangunmu mundur " + prolog.penaltiRetryMenit + " menit lagi."
+        : "";
+      if (prolog.lewatBatasMasuk) {
+        return {
+          eksklusifSubuh: false,
+          judul: "Terlambat bangun.",
+          teks: "Kamu terlalu asyik bermain sampai lupa memasang alarm." + kalimatRetry + " Kamu baru terbangun pukul " + jam + ", saat batas masuk gerbang pukul " + jamBatas + " sudah terlewati.",
+          alarmTeks: "Tidak ada alarm terpasang."
+        };
+      }
+      return {
+        eksklusifSubuh: false,
+        judul: "Tidak ada alarm yang berbunyi.",
+        teks: "Kamu terlalu asyik bermain sampai lupa memasang alarm." + kalimatRetry + " Kamu terbangun mendadak pukul " + jam + ", sementara konser mulai pukul " + jamKonser + ".",
+        alarmTeks: "Tidak ada alarm terpasang."
+      };
+    }
+
+    if (prolog.retryCount > 0) {
+      return {
+        eksklusifSubuh: false,
+        judul: "Alarm berbunyi sejak tadi.",
+        teks: "Tadi malam kamu terus mengulang lagu itu. Alarm berbunyi, tapi kamu baru benar-benar terbangun pukul " + jam + " — mundur " + prolog.penaltiRetryMenit + " menit karena sempat tertidur lagi. Konser mulai pukul " + jamKonser + ".",
+        alarmTeks: jam + ". Alarm pagi aktif (terlambat merespons)."
+      };
+    }
+
+    if (prolog.kategoriAkurasi === "rendah") {
+      return {
+        eksklusifSubuh: false,
+        judul: "Pagi datang lebih cepat.",
+        teks: "Tadi malam kamu cepat berhenti dan langsung tidur. Alarm membangunkanmu pada pukul " + jam + ", jadi kamu punya waktu lebih longgar sebelum konser pukul " + jamKonser + ".",
+        alarmTeks: jam + ". Alarm pagi aktif."
+      };
+    }
+
+    if (prolog.extremeSelesai) {
+      return {
+        eksklusifSubuh: false,
+        judul: "Pukul " + jam + ". Alarm berbunyi.",
+        teks: "Tadi malam kamu sempat menyelesaikan lagu sampai tahap terakhir sebelum tidur. Kamu baru benar-benar bangun pukul " + jam + ", sementara konser mulai pukul " + jamKonser + ".",
+        alarmTeks: jam + ". Alarm pagi aktif."
+      };
+    }
+
+    return {
+      eksklusifSubuh: false,
+      judul: "Pukul " + jam + ". Alarm berbunyi.",
+      teks: "Tadi malam kamu sempat bermain sebentar sebelum tidur. Sekarang pukul " + jam + ", konser mulai pukul " + jamKonser + ", dan semua barang masih berserakan.",
+      alarmTeks: jam + ". Alarm pagi aktif."
+    };
+  }
+
   GAME.Prolog = {
     buatSesi,
     opsiBerikut,
@@ -376,6 +461,7 @@
     jamMalam,
     kategoriAkurasi,
     validasi,
-    selesaikan
+    selesaikan,
+    narasiPagi
   };
 })();

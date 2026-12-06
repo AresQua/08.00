@@ -182,13 +182,11 @@ js/
   rhythm-engine.js  rhythm-renderer.js  rhythm-adapter.js
   penyimpanan.js  ui-inti.js  app.js  simulasi.js
 js/skin/
-  skin-rumah.js  skin-perjalanan.js  skin-gerbang.js  skin-rhythm.js
-  (M14: skin-prolog.js)
+  skin-rumah.js  skin-perjalanan.js  skin-gerbang.js  skin-rhythm.js  skin-prolog.js
 css/
-  gaya-dasar.css  gaya-hud.css  skin-rumah.css  skin-perjalanan.css  skin-gerbang.css  skin-rhythm.css
-  (M14: skin-prolog.css)
+  gaya-dasar.css  gaya-hud.css  skin-rumah.css  skin-perjalanan.css  skin-gerbang.css  skin-rhythm.css  skin-prolog.css
 ```
-Urutan `<script>` di `index.html` (M13): `data/*` (termasuk `data/rhythm-charts.js`) lalu `rng`, `kondisi`, `prolog`, `engine`, `ending`, `rhythm-engine`, `rhythm-renderer`, `rhythm-adapter`, `simulasi`, `penyimpanan`, `ui-inti`, `skin/*`, `app`.
+Urutan `<script>` di `index.html` (M14): `data/*` (termasuk `data/rhythm-charts.js`) lalu `rng`, `kondisi`, `prolog`, `engine`, `ending`, `rhythm-engine`, `rhythm-renderer`, `rhythm-adapter`, `simulasi`, `penyimpanan`, `ui-inti`, `skin/*` (`skin-rumah`, `skin-perjalanan`, `skin-gerbang`, `skin-rhythm`, `skin-prolog`), `app`.
 
 ## 10. Penyimpanan
 `js/penyimpanan.js` menyimpan: ending yang sudah ditemukan (untuk layar "Koleksi Ending") dan seed terakhir. Tidak menyimpan progres di tengah permainan (game pendek).

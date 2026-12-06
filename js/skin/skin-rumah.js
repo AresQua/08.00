@@ -3,7 +3,7 @@
 
   const grup = { badan: "Badan", pakaian: "Pakaian", perut: "Perut", tas: "Tas", lain: "Lain-lain" };
   let area, layar, kunci, rutinitas, jam, notif, daftar, checklist, cincin, statusCas;
-  let buka, kembali, onAksi;
+  let ceritaJudul, ceritaTeks, buka, kembali, onAksi;
 
   function elemen(tag, kelas, teks) {
     const node = document.createElement(tag);
@@ -37,7 +37,9 @@
     buka = tombol("rumah-buka", "Buka Rutinitas", () => tampilkan(false));
     const { judul, teks } = GAME.fase.rumah.intro;
     const cerita = elemen("section", "rumah-cerita");
-    cerita.append(elemen("h1", null, judul), elemen("p", null, teks));
+    ceritaJudul = elemen("h1", null, judul);
+    ceritaTeks = elemen("p", null, teks);
+    cerita.append(ceritaJudul, ceritaTeks);
     kunci.append(jam, cerita, notif, buka);
   }
 
@@ -84,12 +86,25 @@
       }
     }
 
+    const narasi = state.prolog && GAME.Prolog ? GAME.Prolog.narasiPagi(state.prolog) : null;
+    if (narasi) {
+      layar.dataset.subuh = narasi.eksklusifSubuh ? "true" : "false";
+      ceritaJudul.textContent = narasi.judul;
+      ceritaTeks.textContent = narasi.teks;
+    } else {
+      delete layar.dataset.subuh;
+      ceritaJudul.textContent = fase.intro.judul;
+      ceritaTeks.textContent = fase.intro.teks;
+    }
+
     const fokus = document.activeElement?.dataset.aksi;
     notif.replaceChildren();
     const persen = new Intl.NumberFormat("id-ID", { style: "percent" }).format(GAME.config.peluang.hujan);
     for (const { dari, teks, tautanAksi } of fase.notifAwal) {
       const kartu = elemen("li", "rumah-notifikasi");
-      const pesan = teks.replace("{hujanPersen}%", persen);
+      const pesan = (narasi && dari === "Alarm")
+        ? narasi.alarmTeks
+        : teks.replace("{hujanPersen}%", persen);
       const isi = [elemen("strong", null, dari), elemen("span", null, pesan)];
       if (tautanAksi) {
         const entri = tampilan.find(({ aksi }) => aksi.id === tautanAksi);
@@ -169,7 +184,7 @@
     },
     unmount() {
       layar.remove();
-      area = layar = kunci = rutinitas = jam = notif = daftar = checklist = cincin = statusCas = buka = kembali = onAksi = undefined;
+      area = layar = kunci = rutinitas = jam = notif = daftar = checklist = cincin = statusCas = ceritaJudul = ceritaTeks = buka = kembali = onAksi = undefined;
     }
   });
 })();

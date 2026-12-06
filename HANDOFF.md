@@ -2,11 +2,12 @@
 
 ## Status terakhir
 
-- **M13 (Audio, analisis dan rhythm MVP)** selesai dan lulus seluruh acceptance tests terotomasi (judgment murni, renderer Canvas 2D, adapter audio/input, checker chart, dan regresi V1.0/M12).
-- Modul baru M13: `js/rhythm-engine.js` (`GAME.RhythmEngine`, murni tanpa DOM/Canvas/audio/timer), `js/rhythm-renderer.js` (`GAME.RhythmRenderer`, satu Canvas 2D dengan DPR clamp maks `2` & culling rentang terlihat), `js/rhythm-adapter.js` (`GAME.RhythmAdapter`, `HTMLAudioElement` lokal tanpa `fetch()` + input `D/F/J/K` & multitouch `pointerId`/`pointercancel`), serta skin terpisah `js/skin/skin-rhythm.js` + `css/skin-rhythm.css`.
-- `data/rhythm-charts.js` dan modul M13 kini terhubung di `index.html`. Alur menu utama V1.0 (`Mulai`, versi `V1.0`) tidak diubah; mode uji/playtest M13 dapat dibuka lewat `index.html?rhythm=Normal` (`Hard` / `Extreme`) termasuk kalibrasi offset (`-200..+200 ms`) dan pemilih segmen (`0:00`, `0:45`, `1:30`, `2:10`).
-- `node tools/cek-data.js` melaporkan `37` aksi, `0` peringatan; `node tools/cek-chart-draft.js` melaporkan `0 kesalahan struktur. Belum playtest.` Status draft chart tetap `draft-unplaytested` karena playtest manusia/perangkat fisik belum dilakukan.
-- Menunggu persetujuan pemilik sebelum melanjutkan ke M14.
+- **M14 (Prolog, hidden skip dan narasi pagi)** selesai dan lulus seluruh pengujian terotomasi serta regresi M12, M13, dan V1.0.
+- Tombol **Mulai** di menu utama serta **Main lagi** / **Ulangi seed ini** pada layar ending kini melalui prolog malam `22:30` (`js/skin/skin-prolog.js` + `css/skin-prolog.css`).
+- Hidden Skip (`"Tidur saja..."`) hanya muncul setelah 15 detik layar aktif terlihat tanpa Play (berhenti saat tab tersembunyi, dibersihkan saat keluar/Play, tanpa suara/countdown/label secret/perubahan fokus). Memilih tidur membuka adegan pagi eksklusif *Before the Sunrise* (`05:30`, alarm aktif).
+- Jam malam tampil **hanya** pada status bar HP (`22:30` + `30` menit per attempt sah selesai, modulo `1440`), HUD pagi disembunyikan selama prolog, kartu hasil bebas jam cerita/penalti, dan `Engine.baru(seed, hasilProlog)` dipanggil sekali setelah transisi tidur.
+- Layar kunci Rumah (`js/skin/skin-rumah.js`) kini memakai `GAME.Prolog.narasiPagi(state.prolog)` untuk jam bangun, status alarm aktual (`aktif` vs `Tidak ada alarm terpasang`), serta narasi retry di pagi hari; bangun lewat `08:15` menampilkan layar narasi bangun terlebih dahulu sebelum layar ending `gerbang_tutup` tanpa menjalankan aksi pagi.
+- Menunggu persetujuan pemilik sebelum melanjutkan ke M15.
 
 ## Keputusan yang sudah final
 
@@ -204,6 +205,23 @@ Hasil pengujian aktual terotomasi (Node.js `v26.13.1`):
 9. **Regresi V1.0 & M12**: `Engine.baru(8)` tetap menghasilkan `sempurna` pada menit `473` (`07:53`), seluruh 10 contoh `BALANCING.md` dan keenam ending lama lulus, `Simulasi.periksaData()` mencetak `OK` (termasuk validasi `rhythmCharts`), 0 penggunaan `fetch()` di seluruh 23 skrip `index.html`, dan label `V1.0` tetap utuh.
 10. **Catatan keterbatasan (jujur):** Belum ada playtest audio/sentuh oleh manusia pada perangkat nyata maupun pengukuran FPS/hardware latency perangkat fisik; draft chart sengaja tidak dimodifikasi secara spekulatif dan tetap berstatus `draft-unplaytested`.
 
+## Uji M14
+
+Cara uji manual lewat `file://` (`index.html`):
+1. Tekan **Mulai** → layar malam `22:30` pada status bar HP, HUD pagi tersembunyi, hanya tombol **Play** yang tampil.
+2. Tunggu 15 detik layar aktif (uji juga pindah tab di detik ke-10 agar timer berhenti dan berlanjut saat kembali) → tautan **"Tidur saja..."** muncul tenang tanpa notifikasi atau perubahan fokus, jam tetap `22:30`. Pilih **"Tidur saja..."** → transisi tidur → layar kunci Rumah bertema subuh `05:30` (*Before the Sunrise*, alarm aktif).
+3. Muat ulang dan tekan **Mulai** → **Play** → selesaikan `Normal`. Periksa status bar HP naik ke `23:00`, kartu hasil hanya menampilkan skor/akurasi/combo/P-G-M + dialog natural tanpa jam cerita/penalti, serta tombol **Berhenti** / **Retry** / **Lanjut (Hard)** sesuai hasil.
+4. Uji **Main lagi** dan **Ulangi seed ini** dari layar ending → keduanya kembali ke prolog `22:30` dengan seed baru / seed sama.
+
+Hasil pengujian aktual terotomasi (Node.js `v26.13.1`):
+1. `node tools/cek-data.js`: `OK`, `37` aksi, `0` peringatan, jalur sempurna `53 menit -> selesai 7:53`.
+2. `node tools/cek-chart-draft.js`: `0 kesalahan struktur. Belum playtest.`
+3. **Timer Hidden Skip (`PrologSkin.buatTimerSkip`)**: belum terpicu pada `14.9` detik aktif, berhenti selama `30` detik saat `document.hidden = true`, terpicu tepat sekali pada `15.0` detik layar aktif, tidak terpicu ganda saat toggle tab ulang, dan `batal()` membersihkan timeout serta listener `visibilitychange`.
+4. **Zero-leak dialog hasil**: seluruh variasi `PrologSkin.dialogHasil` lulus pengecekan bebas kata penalti, alarm, bangun, tidur, risiko, konser, menit, dan jam cerita.
+5. **Narasi bangun & alarm aktual (`Prolog.narasiPagi`)**: terverifikasi untuk *Before the Sunrise* (`05:30`, `eksklusifSubuh: true`), fallback teknis (`07:00`), rendah + retry (`06:45`, mundur `15 menit`), tinggi lupa alarm (`07:52`, `"Tidak ada alarm terpasang."`), dan lewat batas masuk `08:15` (`08:30`, `Engine.baru` langsung `gerbang_tutup` dengan `0` aksi pagi). Tidak ada rumus internal yang bocor.
+6. **Regresi M13 & integritas `index.html`**: seluruh acceptance tests M13 lulus, 24 skrip di `index.html` valid sintaks, `0` penggunaan `fetch()`, `skin-prolog.css` & `skin-prolog.js` terhubung berurutan, dan label versi `V1.0` tetap utuh.
+7. **Catatan keterbatasan (jujur):** Uji interaktif penuh pada perangkat mobile/browser fisik belum dilakukan dalam sesi ini.
+
 ## Masalah terbuka
 
 - Koleksi berbasis penyimpanan browser. Jika akses ditolak, koleksi hanya tersedia selama halaman terbuka.
@@ -231,7 +249,7 @@ Hasil pengujian aktual terotomasi (Node.js `v26.13.1`):
 
 ## Berikutnya
 
-- **M14 — Prolog, hidden skip dan narasi pagi** (menunggu persetujuan pemilik sebelum mulai).
+- **M15 — Secret dan Encore** (menunggu persetujuan pemilik sebelum mulai).
 
 ## Ide/pertanyaan
 

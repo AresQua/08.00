@@ -63,7 +63,7 @@ Centang `[x]` setelah selesai dan teruji. Jangan loncat milestone.
 - [x] Penuhi seluruh acceptance tests `RENDERER_ARCHITECTURE.md`: mapping note pada 30/60/120 Hz atau simulasi timestamp setara, frame gap 100–250 ms, FPS-independence pada clock audio identik, DPR/resize, chord & `pointercancel`, pause/resume, audio error, restart, keterbacaan 390×844 & mobile sempit, `file://` dan HTTP(S), serta 0 error console. Jangan klaim BPM, latency, atau playtest perangkat nyata tanpa pengukuran; laporkan jika perangkat nyata tidak tersedia.
 
 ## M14 — Prolog, hidden skip dan narasi pagi
-- [ ] Hubungkan Mulai/restart ke prolog, timer 15 detik layar terlihat aktif, pilihan Play/Skip ("Tidur saja..."), stage/retry/limit, jam diegetic HP (22:30 + 30 menit/attempt sah), hasil skor tanpa informasi waktu/penalti, narasi bangun, transisi `Engine.baru` sekali, HUD pagi dan notifikasi alarm aktual. Adegan pagi eksklusif *Before the Sunrise*. Perbarui teks hardcode 07:00 termasuk pembuka/hint/ringkasan.
+- [x] Hubungkan Mulai/restart ke prolog, timer 15 detik layar terlihat aktif, pilihan Play/Skip ("Tidur saja..."), stage/retry/limit, jam diegetic HP (22:30 + 30 menit/attempt sah), hasil skor tanpa informasi waktu/penalti, narasi bangun, transisi `Engine.baru` sekali, HUD pagi dan notifikasi alarm aktual. Adegan pagi eksklusif *Before the Sunrise*. Perbarui teks hardcode 07:00 termasuk pembuka/hint/ringkasan.
 - **Selesai jika:** uji 14.9/15 detik, tab hide, timer cleanup, tidak ada jam/penalti pada hasil, tampilan jam HP tiap attempt, semua contoh resolusi, batas gerbang, restart, koleksi lama, dan mobile/`file://` lulus.
 
 ## M15 — Secret dan Encore

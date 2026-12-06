@@ -1,0 +1,214 @@
+/* Skin prolog malam (V1.1 — The Night Before): layar pembuka, hasil skor, dan transisi tidur. */
+.skin-prolog {
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  background:
+    radial-gradient(ellipse at 50% 18%, rgba(46, 230, 214, 0.16), transparent 55%),
+    linear-gradient(165deg, #0b1020 0%, #15122b 65%, #1c1430 100%);
+  color: #eef6ff;
+}
+
+.prolog-rhythm-wadah {
+  height: 100%;
+  min-height: 0;
+}
+
+.prolog-layar {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px 20px;
+  text-align: center;
+}
+
+.prolog-lencana {
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(46, 230, 214, 0.14);
+  border: 1px solid rgba(46, 230, 214, 0.35);
+  color: #79f2e6;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.prolog-judul {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.25;
+  color: #ffffff;
+}
+
+.prolog-skor-hasil {
+  margin: 0;
+  font-size: 2.3rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #3cf2de;
+}
+
+.prolog-teks,
+.prolog-dialog {
+  margin: 0;
+  max-width: 30ch;
+  font-size: 0.96rem;
+  line-height: 1.5;
+  color: #ceddf0;
+}
+
+.prolog-dialog {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(182, 206, 232, 0.16);
+  color: #f0f6ff;
+  font-style: italic;
+}
+
+.prolog-statistik {
+  width: min(100%, 310px);
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.prolog-statistik div {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(16, 23, 43, 0.85);
+  border: 1px solid #243252;
+  text-align: left;
+}
+
+.prolog-statistik dt {
+  font-size: 0.74rem;
+  color: #9cb4d4;
+}
+
+.prolog-statistik dd {
+  margin: 2px 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+
+.prolog-aksi {
+  width: min(100%, 280px);
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.prolog-btn {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #394d78;
+  border-radius: 14px;
+  background: #17213b;
+  color: #eef6ff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.prolog-btn-utama {
+  border-color: #2ee6d6;
+  background: #2ee6d6;
+  color: #0b1020;
+  font-weight: 700;
+}
+
+.prolog-btn-play {
+  max-width: 240px;
+  margin-top: 6px;
+  font-size: 1.08rem;
+}
+
+/* Tautan kecil Hidden Skip: tenang, aksesibel (>=44px target sentuh), tanpa sorotan mencolok. */
+.prolog-skip {
+  margin-top: 8px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #9bb1ce;
+  font: inherit;
+  font-size: 0.86rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.prolog-skip[hidden] {
+  display: none;
+}
+
+.prolog-skip:hover {
+  color: #d6e6f8;
+}
+
+/* Layar narasi bangun lewat batas masuk 08:15 sebelum layar ending gerbang_tutup. */
+.layar-bangun-lewat {
+  min-height: 100%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 28px 20px;
+  text-align: center;
+  background: linear-gradient(180deg, #fff4e6 0%, #f7e6d6 100%);
+  color: #2b211f;
+}
+
+.layar-bangun-lewat time {
+  font-size: 3rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #8f2d2d;
+}
+
+.layar-bangun-lewat h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.layar-bangun-lewat p {
+  margin: 0;
+  max-width: 32ch;
+  line-height: 1.5;
+}
+
+.layar-bangun-lewat .bangun-alarm {
+  font-size: 0.88rem;
+  color: #6b4b44;
+}
+
+.layar-bangun-lewat button {
+  margin-top: 8px;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 14px;
+  background: #2b211f;
+  color: #fffaf2;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Aksen halus adegan pagi eksklusif Before the Sunrise (05:30). */
+.skin-rumah[data-subuh="true"] .rumah-kunci {
+  background: linear-gradient(180deg, #1d294a 0%, #3d486e 48%, #e8a87c 100%);
+  color: #f8f4ef;
+}
+
+.skin-rumah[data-subuh="true"] .rumah-cerita,
+.skin-rumah[data-subuh="true"] .rumah-notifikasi {
+  background: rgba(255, 250, 244, 0.92);
+  color: #252842;
+}

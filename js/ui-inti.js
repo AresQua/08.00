@@ -8,6 +8,7 @@
   };
   const skins = Object.create(null);
   let area, jam, sinyal, baterai, sisa, meter, tas, isiTas, toast, selisihWaktu;
+  let statusBarEl, hudEl;
   let skinAktif, faseAktif, timerToast, tombolHint, timerHint, timerSelisih;
   const hintTerpakai = new Set();
 
@@ -19,7 +20,8 @@
   }
 
   function formatJam(menit) {
-    return [Math.floor(menit / 60), menit % 60]
+    const bersih = ((menit % 1440) + 1440) % 1440;
+    return [Math.floor(bersih / 60), bersih % 60]
       .map((bagian) => String(bagian).padStart(2, "0"))
       .join(":");
   }
@@ -81,7 +83,11 @@
     clearTimeout(timerToast);
     toast.replaceChildren();
     tampilkanSelisihWaktu(0);
-    mulaiPermainan(seed);
+    if (GAME.PrologSkin) {
+      mulaiProlog(seed);
+    } else {
+      mulaiPermainan(seed);
+    }
     area.tabIndex = -1;
     area.focus({ preventScroll: true });
   }
@@ -389,16 +395,88 @@
     dialog.addEventListener("close", () => tombol.focus());
   }
 
-  function mulaiPermainan(seed) {
+  function renderStatusMalam(menitTampil) {
+    const teks = formatJam(menitTampil);
+    jam.textContent = teks;
+    jam.dateTime = teks;
+    sinyal.dataset.batang = 4;
+    sinyal.classList.remove("sinyal-mati");
+    sinyal.setAttribute("aria-label", "Sinyal kuat di Rumah");
+    sinyal.title = "Sinyal kuat di Rumah";
+    baterai.textContent = "Baterai " + config.hp.bateraiAwal + "%";
+  }
+
+  function tampilkanNarasiBangunLewat(state) {
+    renderStatus(state);
+    hudEl.hidden = true;
+    const narasi = GAME.Prolog.narasiPagi(state.prolog);
+    const layar = elemen("section", undefined, "layar-bangun-lewat");
+    const waktu = elemen("time", formatJam(state.menit));
+    waktu.dateTime = waktu.textContent;
+    const judul = elemen("h1", narasi.judul);
+    judul.tabIndex = -1;
+    const teks = elemen("p", narasi.teks);
+    const alarm = elemen("p", narasi.alarmTeks, "bangun-alarm");
+    const lanjut = elemen("button", "Lihat hasil");
+    lanjut.type = "button";
+    lanjut.addEventListener("click", () => {
+      hudEl.hidden = false;
+      render(state);
+    });
+    layar.append(waktu, judul, teks, alarm, lanjut);
+    area.replaceChildren(layar);
+    area.scrollTop = 0;
+    judul.focus({ preventScroll: true });
+  }
+
+  function mulaiProlog(seed) {
     hintTerpakai.clear();
     sembunyikanHint();
-    const state = Engine.baru(seed);
+    clearTimeout(timerToast);
+    toast.replaceChildren();
+    tampilkanSelisihWaktu(0);
+    skinAktif?.unmount();
+    skinAktif = undefined;
+    faseAktif = "prolog";
+
+    statusBarEl.hidden = false;
+    hudEl.hidden = true;
+    area.hidden = false;
+    area.scrollTop = 0;
+
+    renderStatusMalam(config.prolog.menitMulaiMalam);
+    GAME.PrologSkin.mount(area, {
+      onJamMalam: renderStatusMalam,
+      onSelesaiProlog: (hasilProlog) => {
+        GAME.PrologSkin.unmount();
+        skinAktif = undefined;
+        faseAktif = undefined;
+        mulaiPermainan(seed, hasilProlog);
+      }
+    });
+    skinAktif = GAME.PrologSkin;
+  }
+
+  function mulaiPermainan(seed, hasilProlog) {
+    hintTerpakai.clear();
+    sembunyikanHint();
+    const state = Engine.baru(seed, hasilProlog);
     GAME.Penyimpanan.rekam(state);
+
+    // Jika bangun lewat 08:15, tampilkan narasi bangun dulu sebelum ending gerbang_tutup (tanpa aksi pagi).
+    if (state.prolog && state.akhir === "gerbang_tutup") {
+      tampilkanNarasiBangunLewat(state);
+      return;
+    }
+
+    hudEl.hidden = false;
     render(state);
   }
 
   function mulai(root) {
     area = root.querySelector(".area-skin");
+    statusBarEl = root.querySelector(".status-bar");
+    hudEl = root.querySelector(".hud");
     jam = root.querySelector(".status-bar time");
     sinyal = root.querySelector(".sinyal");
     baterai = root.querySelector(".baterai");
@@ -427,10 +505,14 @@
     menu.querySelector(".menu-mulai").addEventListener("click", () => {
       tutupHalus(menu, () => {
         menu.hidden = true;
-        root.querySelector(".status-bar").hidden = false;
-        area.hidden = false;
-        root.querySelector(".hud").hidden = false;
-        mulaiPermainan();
+        if (GAME.PrologSkin) {
+          mulaiProlog();
+        } else {
+          statusBarEl.hidden = false;
+          area.hidden = false;
+          hudEl.hidden = false;
+          mulaiPermainan();
+        }
         area.focus({ preventScroll: true });
       });
     });
