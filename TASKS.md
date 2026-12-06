@@ -73,3 +73,24 @@ Centang `[x]` setelah selesai dan teruji. Jangan loncat milestone.
 ## M16  EBalancing, regresi, rilis
 - [x] Simulasi deterministik per cabang (2000 run dengan seed sama), uji jalur tercepat dan ending rahasia, semua 6 ending lama secara keseluruhan, dan regresi terotomasi M12–M15 + V1.0 (`cek-data.js`, `cek-chart-draft.js`). Catatan jujur: uji interaktif perangkat fisik (desktop/mobile, audio, sentuh, resize, reduced motion, reload, tab hide, `file://`) dan benchmark renderer nyata belum dilakukan karena perangkat fisik tidak tersedia di lingkungan sesi.
 - [x] Rilis V1.1: pemilik mengonfirmasi playtest dan izin publikasi soundtrack selesai (konfirmasi lisan, bukan pengukuran oleh agen; benchmark FPS tidak dilampirkan). Label menu dinaikkan ke `V1.1`. Folder `update/V1.1/` dibiarkan untracked.
+
+## M17 — Rhythm Core Correction (V1.1.1 — Refinement)
+- [x] Kontrak live/final accuracy (`N + 0.25X`), ghost tap, rank/FC presentasi, dan skema attempt `completed`/`abandoned` (kompatibel payload legacy; retry accounting tanpa double counting; recovery teknis hanya untuk error nyata).
+- [x] Audio lifecycle state machine, generation token, event timestamp anchoring + miss finalization grace `50 ms` (tanpa memperluas window `±45/±100 ms`), input dedup `0→1`, pre-roll visual negatif, buffering/retry.
+- [x] Permanent pure-Node regression suite `tools/cek-rhythm-core.js` dan verifikasi kedua checker lama (`cek-data.js`, `cek-chart-draft.js`).
+
+## M18 — Rhythm UI & Game Feel (V1.1.1)
+- [ ] Handheld receptor alignment, responsive layout (7 viewport × 3 posisi receptor), preview settings, settings persistence (`js/penyimpanan.js`), dan keyboard remap.
+- [ ] Visual note/receptor/combo/judgment/hasil, song progress, audio volume, optional effect controls, dan aksesibilitas.
+
+## M19 — Musical Chart Refinement (V1.1.1)
+- [ ] Backup chart original, chart revisions, analysis section/onset/offset, editor/preview tooling jika layak.
+- [ ] Draft musikal 3 difficulty, review per section, input 2-thumb dan keyboard; Encore gated Extreme clear asli, personal best per chart revision.
+
+## M20 — Narrative & Secret Refinement (V1.1.1)
+- [ ] Late route pure contract (*After the Last Note*), interactive chat/epilogue, location-aware endings; hidden skip layout stabil dan time-aware text.
+- [ ] Soundcheck scene singkat pada *Before Everyone*; reaksi score/stage/last result; optional packing interaction terpisah setelah review.
+
+## M21 — Quality Assurance & Release Candidate (V1.1.1)
+- [ ] All regression suites, desktop/mobile real device jika tersedia, `file://` + HTTPS, performance logs (p50/p95 + jank), manual chart test, release checklist.
+- [ ] Verify soundtrack rights owner, review unresolved notes, update docs/version hanya dengan approval pemilik; jangan push.

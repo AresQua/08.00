@@ -21,7 +21,8 @@
     efek: {
       perfect: "#3cf2de",
       good: "#ffd166",
-      miss: "#ff6b7a"
+      miss: "#ff6b7a",
+      ghost: "#8a9ab8"
     },
     reseptor: "rgba(230, 244, 255, 0.24)",
     teksLabel: "rgba(220, 236, 252, 0.65)"

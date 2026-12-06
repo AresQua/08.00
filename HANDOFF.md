@@ -2,9 +2,12 @@
 
 ## Status terakhir
 
-- **M12–M15 selesai** dan **M16 (simulasi balancing 2000 run per cabang, uji jalur tercepat, regresi penuh 8 ending, dan pembaruan `PANDUAN.md`/`HANDOFF.md`) selesai** untuk seluruh verifikasi yang dapat dijalankan secara terotomasi.
-- `GAME.Simulasi.jalankan(jumlah, seed, hasilProlog)` kini mendukung simulasi deterministik per cabang prolog.
-- **Rilis V1.1 final:** pemilik mengonfirmasi semua pengujian dan izin publikasi audio sudah oke (konfirmasi lisan; tidak ada data benchmark/perangkat yang dilampirkan ke repo). Label menu `index.html` dinaikkan ke `V1.1`. Folder `update/V1.1/` sengaja tetap untracked (belum ada keputusan pengarsipan).
+- **M17 (V1.1.1 — Rhythm Core Correction)** selesai dan lulus seluruh permanent regression tests (`node tools/cek-rhythm-core.js`) serta kedua checker lama (`node tools/cek-data.js` 0 peringatan, `node tools/cek-chart-draft.js` 0 kesalahan struktur).
+- Kontrak `SPEC.md` dan `TASKS.md` root telah disinkronkan (M17–M21). Parameter baru (`bobotGhost: 0.25`, `missGraceMs: 50`, `countdownDetik: 3`, `countdownLangkahMs: 1000`, `timeoutBufferingMs: 8000`, `ambangRank`) terpusat di `data/config.js`.
+- `js/rhythm-engine.js` memisahkan `akurasiLive` (`null`/tampil `"—"` saat awal, hanya untuk HUD) dan `akurasiAkhir` (`(P + 0.5G)/(N + 0.25X) * 100` untuk clear/prolog/Encore/abandoned), menambahkan ghost tap (combo break, hanya aktif saat bermain dalam `[firstNote - 100, lastNote + 100]`, 0 ghost di seluruh state non-playing), miss finalization grace `50 ms` tanpa memperluas window `±45/±100 ms`, `tentukanRank` & `fullCombo` presentasi, serta `batalkanLagu` (`outcome: "abandoned"`).
+- `js/prolog.js` mendukung `outcome: "completed" | "abandoned"` secara kompatibel mundur (payload legacy = `"completed"`), memastikan `abandoned` menghabiskan 1 attempt (+30 menit), tidak pernah clear/advance/unlock Encore, tidak menambah penalti Extreme `+10`, dan retry accounting tanpa double counting.
+- `js/rhythm-adapter.js`, `js/rhythm-renderer.js`, `js/skin/skin-rhythm.js`, dan `js/skin/skin-prolog.js` kini memakai state machine + generation token, normalisasi `event.timeStamp` + anchor media aktif, pre-unlock muted + pre-roll visual negatif `3-2-1`, `waiting` freeze + timeout recoverable vs `stalled` non-blocking, dedup input `0 → 1`, serta pemisahan tegas antara Pause sukarela (`abandoned`) dan Recovery Teknis (hanya error nyata).
+- Versi menu tetap `V1.1` (belum diubah ke `V1.1.1`). Menunggu review & persetujuan pemilik sebelum melanjutkan ke **M18**.
 
 ## Keputusan yang sudah final
 
@@ -270,6 +273,21 @@ Hasil pengujian aktual terotomasi (Node.js `v26.13.1`):
    - Benchmark FPS renderer Canvas 2D nyata pada perangkat fisik (perangkat, browser, viewport/DPR, durasi pengukuran, median/p95 frame interval bagian terpadat Extreme, definisi dropped frames).
    - Verifikasi hak publikasi/distribusi soundtrack `aset/rhythm/one-more-night.mp3` (blocker publikasi).
 
+## Uji M17
+
+Seluruh uji M17 tersimpan permanen di `tools/cek-rhythm-core.js` dan dijalankan bersama kedua checker lama (Node.js `v26.13.1`):
+1. `node tools/cek-rhythm-core.js` — seluruh 7 grup lulus (`SEMUA ACCEPTANCE TESTS M17 LULUS.`):
+   - **PASS 1:** `akurasiLive === null` saat denominator `0`, 20/358 Normal → live `100%` / final `5.58659...%`, Full Perfect `100%` (`S`, `FC: true`), Full Perfect + 2 ghost `99.8605...%` (`S`, `FC: false`, combo putus), no input `0%` (`D`), Good-only 0 ghost `50%` (`C`, `clear: true`, `FC: true`), `P + G + M === N`.
+   - **PASS 2 (Abandoned Accuracy):** 20 Perfect di awal Normal (live `100%`) lalu `batalkanLagu` → `akurasiAkhir = 20/358*100 = 5.58659...%` (`clear: false`, `FC: false`), resolusi prolog memakai denominator penuh (`kategori: rendah`, bangun `06:30`, bukan `07:00`); 20 Perfect + 4 ghost → `20/359*100`; attempt 1 `90%` + attempt 2 abandoned 20 Perfect → `bestAccuracy` tetap `90%`.
+   - **PASS 3 (Retry Accounting & Recovery Teknis):** voluntary restart mencatat attempt 1 `abandoned` (+30 menit) + attempt 2 `retry: true` (+30 menit, `retryCount: 1`, penalti retry `+15` menit); voluntary quit tanpa mengulang tidak menambah `retryCount`; abandoned `>= 50%` tidak bisa Lanjut; abandoned Extreme tidak menambah `+10` menit dan tidak membuka Encore; batas 5 attempt menolak attempt ke-6; menu Pause di `skin-rhythm.js` terverifikasi tidak memiliki `"Ulang Teknis"` gratis.
+   - **PASS 4 (Timestamp & Miss Grace `50 ms`):** batas inklusif `±45/±100 ms`, tie-break ke note lebih awal, chord 2 lane independen; pada `waktuLaguMs = timeMs + 130` (dalam grace `150 ms`), timestamp `+45` → Perfect, `+100` → Good, `+101` → bukan Good (grace tidak memperluas window); delay di luar grace (`waktuLaguMs = 4250`) tidak melakukan rollback miss dan menaikkan `terlambatGrace`; 0 ghost & 0 judgment pada seluruh 8 state non-playing dan pre-roll `-500 ms`; pre-roll `-300 ms` tetap mengembalikan note terlihat di renderer; offset `±100` tidak memutasi chart.
+   - **PASS 5 (Anti-Spam & FPS-Independence):** spam 4 lane tiap `65 ms` menghasilkan `< 50%` final accuracy pada Normal, Hard, dan Extreme; pola cepat sah Extreme tanpa cooldown → `100%` Perfect; simulasi 30/60/120 Hz + frame gap `100–250 ms` pada Extreme 972 note 100% identik.
+   - **PASS 6 (Input Dedup & Audio Lifecycle):** dedup `0 → 1` mengabaikan tahanan ganda keyboard + pointer di lane sama; retrigger pasca-release bekerja; generation token mengabaikan stale promise/event sesi lama; pre-unlock muted memulihkan `muted = false`; `stalled` tidak membekukan saat aktif; `waiting` membekukan + timeout memicu `buffering_timeout`; normalisasi timestamp monotonic & fallback aman; 20× siklus `buatAudio`/`hancurkan` menyisakan 0 listener.
+   - **PASS 7 (Legacy & Regresi V1.0):** 10 contoh `BALANCING.md` (payload legacy tanpa `outcome`) menghasilkan jam bangun & alarm 100% identik; `Engine.baru(8)` jalur sempurna → `sempurna` menit `473` (`07:53`); `Simulasi.periksaData()` `OK`; 0 `fetch()` lokal di seluruh 24 skrip `index.html`.
+2. `node tools/cek-data.js`: `OK`, `37` aksi, `0` peringatan, jalur sempurna `53 menit -> selesai 7:53`.
+3. `node tools/cek-chart-draft.js`: `Normal: 358 note (0 chord)`, `Hard: 657 note (0 chord)`, `Extreme: 972 note (32 chord)`, `0 kesalahan struktur. Belum playtest.`
+4. **Keterbatasan jujur (belum diuji di sesi ini):** Uji audio browser nyata (`file://` Windows, Android Chrome, iOS Safari) dan playtest fisik langsung pada pre-roll countdown & buffering nyata belum dilakukan oleh agen; seluruh uji lifecycle audio pada M17 menggunakan mock `Audio` deterministik di Node VM.
+
 ## Masalah terbuka
 
 - Koleksi berbasis penyimpanan browser. Jika akses ditolak, koleksi hanya tersedia selama halaman terbuka.
@@ -297,7 +315,7 @@ Hasil pengujian aktual terotomasi (Node.js `v26.13.1`):
 
 ## Berikutnya
 
-- Menunggu pemilik menyelesaikan playtest perangkat fisik/browser nyata, benchmark FPS jika diinginkan, verifikasi hak publikasi soundtrack `aset/rhythm/one-more-night.mp3`, dan keputusan pengarsipan `update/V1.1/` sebelum menaikkan versi menu dari `V1.0` ke `V1.1` untuk rilis publik.
+- **M18 — Rhythm UI & Game Feel (V1.1.1)** (menunggu review M17 & persetujuan pemilik sebelum mulai).
 
 ## Ide/pertanyaan
 

@@ -204,13 +204,15 @@ Animasi karakter, Live2D, MV, multiplayer, cloud save, konten konser penuh, alar
 - Menekan Play membatalkan jalur skip secara permanen dalam sesi tersebut. Memilih tidur hanya sah sebelum percobaan pertama, membuka jalur rahasia *Before the Sunrise* (`05:30`, alarm aktif).
 
 ### 12.2 Sumber Kebenaran & Validasi Sesi
-- Sumber kebenaran adalah daftar attempt sah selesai: `attempt: [{ stage, accuracy, retry }]`, ditambah flag `skip` dan `abortTeknis`.
+- Sumber kebenaran adalah daftar attempt sah selesai/ditinggalkan: `attempt: [{ stage, accuracy, retry, outcome }]`, ditambah flag `skip` dan `abortTeknis`.
+- Field `outcome` bernilai `"completed"` atau `"abandoned"`. Payload legacy tanpa `outcome` diperlakukan sebagai `"completed"`.
 - Urutan stage tetap: `["Normal", "Hard", "Extreme"]`.
-- Maksimum `5` percobaan sah selesai total (`config.prolog.maksAttempt`). Percobaan teknis yang gagal tidak dihitung dan tidak menghapus hasil terdahulu.
+- Maksimum `5` percobaan sah total (`config.prolog.maksAttempt`, mencakup `completed` dan `abandoned`). Percobaan gagal teknis nyata (media error / play reject / Canvas 2D gagal / buffering timeout) tidak dihitung dan tidak menghapus hasil terdahulu.
 - Aturan transisi:
   - Attempt 1 wajib `stage === "Normal"` dan `retry === false`.
   - Attempt berikutnya dengan `retry === true` wajib memakai `stage` yang sama dengan attempt sebelumnya.
-  - Attempt berikutnya dengan `retry === false` (Lanjut) wajib memiliki attempt sebelumnya yang clear (`accuracy >= 50`) dan naik tepat `+1` tingkat stage (`Normal → Hard`, `Hard → Extreme`). Tidak ada Lanjut dari `Extreme` dan tidak bisa lompat stage.
+  - Attempt berikutnya dengan `retry === false` (Lanjut) wajib memiliki attempt sebelumnya yang `outcome === "completed"` dan clear (`accuracy >= 50`), lalu naik tepat `+1` tingkat stage (`Normal → Hard`, `Hard → Extreme`). Tidak ada Lanjut dari `Extreme` dan tidak bisa lompat stage.
+  - Attempt dengan `outcome === "abandoned"` (quit/restart sukarela setelah musik mulai): memakai **final accuracy** ber-denominator penuh (`N + 0.25*X`), **tidak pernah** clear/Lanjut/membuka Encore meski partial `>= 50%`, tetap menambah `+30` menit jam malam cerita, partial final accuracy tetap masuk `akurasiTerbaik`, dan **tidak** memicu penalti Extreme `+10` menit. Restart sukarela dari Pause mencatat attempt berjalan sebagai `abandoned` lalu memulai attempt baru di stage sama dengan `retry: true` (menambah `retryCount` selama belum batas 5); keluar sukarela tanpa mengulang mencatat `abandoned` tanpa menambah `retryCount`. Batal sebelum musik mulai tidak menghabiskan attempt.
   - Nilai `accuracy` wajib angka finite `0..100`.
   - Invariant: `totalAttempt === stageTertinggiNomor + retryCount` (`Normal = 1`, `Hard = 2`, `Extreme = 3`).
 - `skip: true` hanya sah jika `attempt.length === 0` (dan pada sesi interaktif `detikAktif >= 15`).
@@ -218,12 +220,12 @@ Animasi karakter, Live2D, MV, multiplayer, cloud save, konten konser penuh, alar
 - Input kosong (`attempt.length === 0`, `skip: false`, `abortTeknis: false`) atau melanggar aturan urutan ditolak oleh `GAME.Prolog.validasi` / `GAME.Prolog.selesaikan`.
 
 ### 12.3 Rumus Resolusi (Semua Konstanta di `data/config.js`)
-- `akurasiTerbaik = max(attempt.accuracy)` — **tidak dibulatkan** sebelum penentuan kategori.
+- `akurasiTerbaik = max(attempt.accuracy)` — **tidak dibulatkan** sebelum penentuan kategori (selalu memakai `akurasiAkhir`, tidak pernah `akurasiLive`).
 - Kategori akurasi:
   - `rendah`: `< 50`
   - `sedang`: `>= 50` dan `< 85`
   - `tinggi`: `>= 85`
-- Clear stage: `accuracy >= 50`.
+- Clear stage: `outcome === "completed" && accuracy >= 50`.
 - Jam bangun dasar:
   - Secret skip: `330` (`05:30`)
   - Kategori `rendah`: `390` (`06:30`)
@@ -232,8 +234,8 @@ Animasi karakter, Live2D, MV, multiplayer, cloud save, konten konser penuh, alar
   - Kategori `tinggi` dengan `totalAttempt >= 2`: `472` (`07:52`)
 - Alarm: aktif (`true`) pada semua jalur **kecuali** kategori `tinggi` dengan `totalAttempt >= 2` (`false`, lupa memasang alarm).
 - Penalti (dihitung sekali saat resolusi, tidak pernah ditampilkan sebelum pagi):
-  - `+15` menit per `retry` sah selesai.
-  - `+10` menit jika `Extreme` telah diselesaikan (`attempt.some(a => a.stage === "Extreme")`).
+  - `+15` menit per `retry` sah selesai/ditinggalkan.
+  - `+10` menit jika `Extreme` telah diselesaikan (`attempt.some(a => a.stage === "Extreme" && (a.outcome ?? "completed") === "completed")`).
   - Clamp maksimum: `510` (`08:30`).
 
 | Jalur | Jam bangun | Alarm |
@@ -262,27 +264,33 @@ Animasi karakter, Live2D, MV, multiplayer, cloud save, konten konser penuh, alar
   - `update/V1.1/master-timing.json` hanya untuk analisis/editor offline, bukan data runtime dan tidak boleh di-`fetch` saat `file://`.
   - Draft chart digunakan sebagai titik awal M13 (jangan membuat ulang otomatis tanpa alasan teknis terverifikasi); validasi struktural memakai `node tools/cek-chart-draft.js` dan revisi dilakukan berdasarkan playtest.
 
-### 13.2 Aturan Judgment Murni
+### 13.2 Aturan Judgment Murni (V1.1.1 — M17)
 - 4 lane: `0..3` dipetakan ke keyboard `D` / `F` / `J` / `K` (`KeyD`, `KeyF`, `KeyJ`, `KeyK`) dan input sentuh multitouch.
-- Window judgment (dari `data/config.js`): Perfect `±45 ms`, Good `±100 ms`, Miss melewati `100 ms`.
-- Skor: Perfect `1000`, Good `500`, Miss `0`.
-- Akurasi: `(Perfect + 0.5 * Good) / jumlahNot * 100`.
-- Satu note hanya mendapat satu judgment; abaikan `key repeat`; input mengenai note terdekat yang belum dinilai pada lane tersebut; chord dua lane dinilai independen.
+- Window judgment inklusif (dari `data/config.js`): Perfect `|selisih| <= 45 ms`, Good `|selisih| <= 100 ms`, Miss melewati `100 ms`. Tie-breaking memilih note dengan `timeMs` lebih awal.
+- **Miss finalization grace (`missGraceMs = 50 ms`):** hanya menunda finalisasi Miss (`note.timeMs + 100 + 50`), **tidak memperluas** window Perfect `±45 ms` maupun Good `±100 ms`. Event terlambat diproses tetap dinilai berdasarkan timestamp input aktualnya; tidak ada rollback setelah miss dikomit; event di luar grace dicatat di `terlambatGrace`.
+- Skor: Perfect `1000`, Good `500`, Miss `0`; ghost tap tidak menambah skor dan memutus combo (`combo = 0`), tanpa menciptakan miss palsu (`P + G + M === N` pada akhir lagu).
+- **Ghost tap (`X`):** input baru transisi `0 → 1` saat state `bermain` aktif (audio berjalan) dalam rentang `[firstNote - goodWindow, lastNote + goodWindow]` yang tidak mengenai target lane. Tidak dihitung saat `siap`, `loading`, `countdown` (pre-roll), `paused`, `buffering`, `error`/`recovery`, `finished`, `disposed`, intro/outro di luar rentang, `key repeat`, tahanan multi-device di lane sama, `pointercancel`, `blur`, atau `release`.
+- **Akurasi Live vs Final (`bobotGhost = 0.25`):**
+  - **Live accuracy (tampilan HUD saja, tidak dipakai untuk cerita):** `(P + 0.5 * G) / (P + G + M + 0.25 * X) * 100`, bernilai `null` (tampil `"—"`) sebelum denominator `> 0`.
+  - **Final accuracy (sumber kebenaran clear, prolog, dan Encore):** `(P + 0.5 * G) / (N + 0.25 * X) * 100` dengan seluruh note belum dinilai dihitung sebagai Miss hanya saat lagu selesai (`completed`) atau berhenti sukarela (`abandoned`).
+- **Rank & Full Combo (presentasi saja):** `S >= 95%`, `A >= 85%`, `B >= 70%`, `C >= 50%`, `D < 50%`; `fullCombo = (outcome === "completed" && miss === 0 && ghost === 0 && P + G === N)`. Keduanya tidak mengubah syarat clear, percabangan cerita, atau syarat unlock Encore (tetap wajib `completed` clear `Extreme`).
+- Satu note hanya mendapat satu judgment; abaikan `key repeat`; chord dua lane dinilai independen.
 
 ### 13.3 Pemisahan Modul Hybrid HTML DOM/CSS + Canvas 2D
-- **Judgment/state murni** (mis. `js/rhythm-engine.js`, M13): tidak menyentuh Canvas, DOM, audio, atau timer browser. Menentukan judgment, combo, skor, akurasi, dan status selesai secara deterministik.
-- **Adapter audio & input**:
-  - Default `file://`: `HTMLAudioElement` dengan `src` relatif `aset/rhythm/one-more-night.mp3` (tanpa `fetch`). Mulai hanya dari gesture pemain; tangani reject `play()`, `error`, `stalled`/`waiting`, dan kesiapan audio. Web Audio API opsional hanya jika kompatibel dan teruji tanpa mewajibkan `decodeAudioData`/`fetch` lokal.
-  - Satu sumber waktu audio otoritatif per attempt (`audio.currentTime` atau `AudioContext` dengan mapping playback eksplisit); judgment menggunakan waktu input pada clock audio (bukan wall clock / callback render). Bila memakai `event.timeStamp`, validasi time origin dan catat ketidakpastian.
+- **Judgment/state murni** (`js/rhythm-engine.js`): tidak menyentuh Canvas, DOM, audio, atau timer browser. Menentukan judgment, ghost, combo, skor, live/final accuracy, rank, fullCombo, dan status selesai/abandoned secara deterministik.
+- **Adapter audio & input** (`js/rhythm-adapter.js`):
+  - State machine eksplisit (`siap → loading → countdown → playing ↔ paused/buffering → finished/error/disposed`) dengan **generation token** untuk setiap promise, timeout, RAF, dan event callback agar stale event sesi lama diabaikan total.
+  - Default `file://`: `HTMLAudioElement` dengan `src` relatif `aset/rhythm/one-more-night.mp3` (tanpa `fetch`). Mulai hanya dari gesture pemain (pre-unlock muted saat mulai countdown + fallback eksplisit bila autoplay ditolak); `waiting` membekukan input/judgment dengan timeout recoverable (`timeoutBufferingMs = 8000`); `stalled` tidak membekukan bila clock media masih maju.
+  - Normalisasi `event.timeStamp` ke monotonic `performance.now()` dengan anchor `(mediaTimeMs, monotonicTimeMs)` pada playback aktif (divalidasi per sesi/seek/pause/rate, fallback terkendali ke clock media aktual bila timestamp invalid).
   - Kalibrasi offset audio/input terpisah dari timestamp chart; konvensi tanda terdokumentasi (`waktuEfektifMs = songTimeMs + offsetMs`, default `offsetDefaultMs = 0`, nilai positif memajukan waktu pembacaan terhadap clock audio).
-  - Input pointer dengan `pointerId` independen, tangani `pointercancel`, multitouch, keyboard repeat, dan `blur`; hindari penilaian ganda antara Canvas dan tombol DOM aksesibel; batasi `touch-action` hanya pada area bermain (tanpa menonaktifkan zoom global).
-- **Renderer Canvas 2D**:
-  - Satu `<canvas>` 2D untuk playfield (lane, note, garis judgment, efek hit); hanya menerima snapshot state dan waktu audio.
+  - Input pointer dengan `pointerId` independen, dedup transisi `0 → 1` per lane (mencegah ghost ganda multi-device saat lane masih ditahan), tangani `pointercancel`, multitouch, keyboard repeat, dan `blur`; batasi `touch-action` hanya pada area bermain (tanpa menonaktifkan zoom global).
+- **Renderer Canvas 2D** (`js/rhythm-renderer.js`):
+  - Satu `<canvas>` 2D untuk playfield (lane, note, garis judgment, efek hit); hanya menerima snapshot state dan waktu audio, termasuk waktu visual negatif selama pre-roll countdown `3-2-1` (`1000 ms`/angka) agar note pertama masuk mulus tanpa teleport.
   - `requestAnimationFrame` hanya untuk render; posisi note dihitung dari `(timeMs - songTimeMs)` agar independen terhadap FPS dan tahan frame gap.
   - Ukuran CSS mengikuti container; backing buffer mengikuti `devicePixelRatio` (dibatasi `config.rhythm.dprMaks = 2`), transform koordinat konsisten saat resize/orientasi tanpa mengubah ukuran CSS.
-  - Render hanya note dalam jendela terlihat + margin memakai indeks rentang pada chart terurut; satu RAF aktif per sesi; cache geometri/warna; hindari layout thrashing, alokasi besar per frame, atau blur/shadow/partikel berat. Mode `prefers-reduced-motion` hanya mengurangi efek kosmetik tanpa mengubah note, feedback utama, audio, window, skor, atau kesulitan.
-- **DOM HUD & Lifecycle**:
-  - Skor, combo, tombol pause, dan kontrol aksesibel berada di HTML DOM/CSS dan hanya diperbarui saat nilainya berubah (bukan setiap frame).
-  - Saat audio tidak maju, chart tidak maju. Pause otomatis saat tab tersembunyi, audio error, atau fokus hilang yang mengganggu; resume dari posisi audio benar dengan countdown. Gangguan teknis tidak menambah attempt atau penalti, dan tidak bisa dipakai untuk rollback attempt yang sudah selesai.
-  - Jika Canvas 2D tidak tersedia atau audio gagal: tampilkan pesan jelas dengan opsi ulang teknis atau keluar (tidak menjadi Secret Skip, tidak menawarkan chart bisu sebagai hasil sah; tidak wajib renderer DOM cadangan).
+  - Render hanya note dalam jendela terlihat + margin memakai indeks rentang pada chart terurut; satu RAF aktif per sesi; cache geometri/warna; mode `prefers-reduced-motion` hanya mengurangi efek kosmetik.
+- **DOM HUD & Lifecycle** (`js/skin/skin-rhythm.js`, `js/skin/skin-prolog.js`):
+  - Skor, combo, live accuracy (`"—"` saat awal), tombol pause, dan kontrol aksesibel berada di HTML DOM/CSS dan hanya diperbarui saat nilainya berubah (bukan setiap frame).
+  - Saat audio tidak maju (`paused`/`buffering`), chart tidak maju dan input/ghost dibekukan. Pause otomatis saat tab tersembunyi atau fokus hilang; resume dari posisi audio benar dengan countdown. Hasil dikomit tepat satu kali; tombol anti-double-action.
+  - Recovery teknis gratis hanya terbuka pada error teknis nyata (Canvas 2D gagal / media error / play reject / buffering timeout), bukan dari menu Pause biasa.
   - Bersihkan seluruh RAF, listener keyboard/pointer, audio, dan timer pada setiap exit, restart, maupun Encore Mode.

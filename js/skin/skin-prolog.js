@@ -109,10 +109,14 @@
     if (opsi.batasTercapai) {
       return "Jari-jariku mulai pegal. Kayaknya cukup sampai di sini dulu.";
     }
+    if (hasilRhythm.outcome === "abandoned") {
+      return "Tadi berhenti di tengah jalan. Mau coba sekali lagi?";
+    }
     if (!hasilRhythm.clear) {
       return "Belum ketemu ritmenya. Coba sekali lagi?";
     }
-    if (hasilRhythm.akurasi >= config.prolog.ambangAkurasi.tinggi) {
+    const akurasiAkhir = hasilRhythm.akurasiAkhir ?? hasilRhythm.akurasi;
+    if (akurasiAkhir >= config.prolog.ambangAkurasi.tinggi) {
       return opsi.bolehLanjut
         ? "Barusan mulus banget. Satu lagu lagi di tingkat berikutnya?"
         : "Tanganku masih panas. Satu lagu lagi?";
@@ -240,25 +244,64 @@
         modeDev: false,
         onSelesai: (hasilRhythm) => {
           lepasRhythm();
+          const akurasiAkhir = hasilRhythm.akurasiAkhir ?? hasilRhythm.akurasi;
           const catat = Prolog.catatAttempt(sesi, {
             stage,
-            accuracy: hasilRhythm.akurasi,
-            retry
+            accuracy: akurasiAkhir,
+            retry,
+            outcome: "completed"
           });
           if (!catat.ok) {
             selesaikanKeTidur({ attempt: sesi.attempt, abortTeknis: true });
             return;
           }
           sesi = catat.sesi;
-          if (stage === config.prolog.urutanStage[config.prolog.urutanStage.length - 1] && hasilRhythm.clear) {
+          // Encore hanya terbuka dari completed clear Extreme (>= 50%), bukan abandoned/dev.
+          if (
+            stage === config.prolog.urutanStage[config.prolog.urutanStage.length - 1] &&
+            hasilRhythm.outcome === "completed" &&
+            hasilRhythm.clear
+          ) {
             GAME.Penyimpanan?.bukaEncore?.();
           }
           perbaruiJamMalam();
           tampilkanHasil(hasilRhythm, catat.opsi);
         },
+        onAbandon: (hasilRhythm, info = {}) => {
+          lepasRhythm();
+          // Abandoned wajib memakai akurasiAkhir (denominator seluruh note + ghost), bukan akurasiLive.
+          const akurasiAkhir = hasilRhythm.akurasiAkhir ?? hasilRhythm.akurasi;
+          const catat = Prolog.catatAttempt(sesi, {
+            stage,
+            accuracy: akurasiAkhir,
+            retry,
+            outcome: "abandoned"
+          });
+          if (!catat.ok) {
+            selesaikanKeTidur({ attempt: sesi.attempt, abortTeknis: true });
+            return;
+          }
+          sesi = catat.sesi;
+          perbaruiJamMalam();
+          // Restart sukarela langsung memulai attempt ulang dengan retry: true selama belum batas 5 attempt.
+          if (info.mintaUlang && catat.opsi.bolehRetry) {
+            mulaiLagu(stage, true);
+            return;
+          }
+          tampilkanHasil(hasilRhythm, catat.opsi);
+        },
+        onBatalSebelumMulai: () => {
+          lepasRhythm();
+          if (sesi.attempt.length === 0) {
+            tampilkanPembuka();
+          } else {
+            // Batal sebelum musik mulai pada attempt lanjutan: tidak menambah attempt, lanjut tidur dengan hasil sah terdahulu.
+            selesaikanKeTidur(sesi);
+          }
+        },
         onKeluarTeknis: () => {
           lepasRhythm();
-          // Keluar teknis sebelum 1 hasil sah -> fallback 07:00; jika sudah ada hasil -> pakai hasil terdahulu.
+          // Keluar teknis nyata sebelum 1 hasil sah -> fallback 07:00; jika sudah ada hasil -> pakai hasil terdahulu.
           selesaikanKeTidur({ attempt: sesi.attempt, abortTeknis: true });
         }
       });
@@ -266,18 +309,29 @@
 
     function tampilkanHasil(hasilRhythm, opsi) {
       const layar = elemen("section", "prolog-layar prolog-hasil");
-      const stageBadge = elemen("p", "prolog-lencana", hasilRhythm.stage + (hasilRhythm.clear ? " · Clear" : " · Gagal"));
+      const akurasiAkhir = hasilRhythm.akurasiAkhir ?? hasilRhythm.akurasi;
+      const statusTeks = hasilRhythm.outcome === "abandoned"
+        ? "Berhenti"
+        : (hasilRhythm.clear ? "Clear" : "Gagal");
+      const badgeTeks = hasilRhythm.stage
+        + " · " + statusTeks
+        + (hasilRhythm.rank ? " · Rank " + hasilRhythm.rank : "")
+        + (hasilRhythm.fullCombo ? " · FC" : "");
+      const stageBadge = elemen("p", "prolog-lencana", badgeTeks);
       const judul = elemen("h1", "prolog-skor-hasil", String(hasilRhythm.skor));
       judul.tabIndex = -1;
 
       const ringkas = elemen("dl", "prolog-statistik");
       const baris = [
-        ["Akurasi", hasilRhythm.akurasi.toFixed(1) + "%"],
+        ["Akurasi", akurasiAkhir.toFixed(1) + "%"],
         ["Max Combo", hasilRhythm.maxCombo + "x"],
         ["Perfect", String(hasilRhythm.perfect)],
         ["Good", String(hasilRhythm.good)],
         ["Miss", String(hasilRhythm.miss)]
       ];
+      if (hasilRhythm.ghost > 0) {
+        baris.push(["Ghost", String(hasilRhythm.ghost)]);
+      }
       for (const [label, nilai] of baris) {
         const div = elemen("div");
         div.append(elemen("dt", null, label), elemen("dd", null, nilai));

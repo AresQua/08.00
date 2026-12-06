@@ -150,6 +150,21 @@
       if (!Number.isFinite(rhythm.dprMaks) || rhythm.dprMaks < 1) {
         peringatan.push("config.rhythm.dprMaks harus >= 1.");
       }
+      if (!Number.isFinite(rhythm.bobotGhost) || rhythm.bobotGhost < 0) {
+        peringatan.push("config.rhythm.bobotGhost harus >= 0.");
+      }
+      if (!Number.isFinite(rhythm.missGraceMs) || rhythm.missGraceMs < 0) {
+        peringatan.push("config.rhythm.missGraceMs harus >= 0.");
+      }
+      if (!Number.isFinite(rhythm.countdownLangkahMs) || rhythm.countdownLangkahMs <= 0) {
+        peringatan.push("config.rhythm.countdownLangkahMs harus > 0.");
+      }
+      if (!Number.isFinite(rhythm.timeoutBufferingMs) || rhythm.timeoutBufferingMs <= 0) {
+        peringatan.push("config.rhythm.timeoutBufferingMs harus > 0.");
+      }
+      if (!Array.isArray(rhythm.ambangRank) || rhythm.ambangRank.length === 0) {
+        peringatan.push("config.rhythm.ambangRank harus array tidak kosong.");
+      }
     }
 
     if (GAME.rhythmCharts && GAME.RhythmEngine) {

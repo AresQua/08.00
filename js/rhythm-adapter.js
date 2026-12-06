@@ -1,47 +1,173 @@
-// Adapter audio (HTMLAudioElement default file://) dan input keyboard/pointer multitouch.
+// Adapter audio (HTMLAudioElement default file://, anchor timestamp, generation token) dan input keyboard/pointer multitouch.
 (function () {
   "use strict";
 
   const { config } = GAME;
+
+  function sekarangMonotonik() {
+    return typeof performance !== "undefined" && typeof performance.now === "function"
+      ? performance.now()
+      : Date.now();
+  }
+
+  // Normalisasi DOM event.timeStamp ke clock monotonic performance.now() dengan fallback aman.
+  function normalisasiWaktuEvent(eventTimeStamp, perfNow = sekarangMonotonik(), dateNow = Date.now()) {
+    if (typeof eventTimeStamp === "number" && Number.isFinite(eventTimeStamp) && eventTimeStamp >= 0) {
+      if (Math.abs(eventTimeStamp - perfNow) <= 10000) {
+        return { ok: true, waktuMs: eventTimeStamp, sumber: "monotonic" };
+      }
+      if (Math.abs(eventTimeStamp - dateNow) <= 10000) {
+        return { ok: true, waktuMs: perfNow - (dateNow - eventTimeStamp), sumber: "epoch_konversi" };
+      }
+    }
+    return { ok: false, waktuMs: perfNow, sumber: "fallback" };
+  }
 
   function buatAudio(src, callbacks = {}) {
     const audio = new Audio();
     audio.preload = "auto";
     audio.src = src;
 
+    const timeoutBufferingMs = callbacks.timeoutBufferingMs ?? config.rhythm.timeoutBufferingMs ?? 8000;
+    const nowFn = callbacks.sekarang ?? sekarangMonotonik;
+    const setTimer = callbacks.setTimeout ?? ((fn, ms) => setTimeout(fn, ms));
+    const clearTimer = callbacks.clearTimeout ?? ((id) => clearTimeout(id));
+
     let hancur = false;
+    let statusAudio = "siap"; // siap | loading | playing | paused | buffering | finished | error | disposed
+    let generasi = 0;
     let menungguBuffer = false;
+    let timerBuffer = 0;
+    let lastCurrentTimeMs = 0;
+
+    // Anchor playback aktif untuk memetakan event.timeStamp ke clock media tanpa tergantung callback render.
+    const anchor = {
+      valid: false,
+      mediaTimeMs: 0,
+      monotonicTimeMs: 0,
+      rate: 1
+    };
+
+    function bersihkanTimerBuffer() {
+      if (timerBuffer) {
+        clearTimer(timerBuffer);
+        timerBuffer = 0;
+      }
+    }
+
+    function segarkanAnchor() {
+      const mediaMs = waktuLaguMentahMs();
+      anchor.mediaTimeMs = mediaMs;
+      anchor.monotonicTimeMs = nowFn();
+      anchor.rate = Number.isFinite(audio.playbackRate) && audio.playbackRate > 0 ? audio.playbackRate : 1;
+      anchor.valid = !hancur && !audio.paused && !audio.ended && !menungguBuffer;
+      lastCurrentTimeMs = mediaMs;
+    }
+
+    function batalkanAnchor() {
+      anchor.valid = false;
+    }
+
+    function waktuLaguMentahMs() {
+      return Number.isFinite(audio.currentTime) && audio.currentTime >= 0 ? audio.currentTime * 1000 : 0;
+    }
+
+    function waktuLaguMs() {
+      const mediaMs = waktuLaguMentahMs();
+      if (!hancur && !audio.paused && !audio.ended && !menungguBuffer) {
+        // Jika clock media maju nyata, segarkan anchor agar tetap akurat setelah drift kecil.
+        if (mediaMs !== lastCurrentTimeMs) {
+          segarkanAnchor();
+        }
+      }
+      return mediaMs;
+    }
+
+    function petakanWaktuEvent(eventTimeStamp) {
+      const mediaSekarangMs = waktuLaguMs();
+      if (!anchor.valid) {
+        return { songTimeMs: mediaSekarangMs, waktuLaguSekarangMs: mediaSekarangMs, sumber: "fallback_anchor" };
+      }
+      const norm = normalisasiWaktuEvent(eventTimeStamp, nowFn(), Date.now());
+      if (!norm.ok) {
+        return { songTimeMs: mediaSekarangMs, waktuLaguSekarangMs: mediaSekarangMs, sumber: "fallback_timestamp" };
+      }
+      const deltaMonotonik = norm.waktuMs - anchor.monotonicTimeMs;
+      const estimasiMs = anchor.mediaTimeMs + deltaMonotonik * anchor.rate;
+      // Validasi kewajaran terhadap clock media aktual agar timestamp kacau tidak memalsukan judgment.
+      if (!Number.isFinite(estimasiMs) || Math.abs(estimasiMs - mediaSekarangMs) > 1000) {
+        return { songTimeMs: mediaSekarangMs, waktuLaguSekarangMs: mediaSekarangMs, sumber: "fallback_batas" };
+      }
+      return {
+        songTimeMs: Math.max(0, estimasiMs),
+        waktuLaguSekarangMs: mediaSekarangMs,
+        sumber: norm.sumber
+      };
+    }
 
     function onEnded() {
-      if (!hancur && callbacks.onEnded) callbacks.onEnded(durasiMs());
+      if (hancur || statusAudio === "finished") return;
+      bersihkanTimerBuffer();
+      batalkanAnchor();
+      statusAudio = "finished";
+      if (callbacks.onEnded) callbacks.onEnded(durasiMs(), generasi);
     }
 
     function onError() {
-      if (!hancur && callbacks.onError) {
-        callbacks.onError("audio_error", "Audio gagal dimuat atau diputar.");
+      if (hancur) return;
+      bersihkanTimerBuffer();
+      batalkanAnchor();
+      statusAudio = "error";
+      if (callbacks.onError) {
+        callbacks.onError("audio_error", "Audio gagal dimuat atau diputar.", generasi);
       }
     }
 
     function onStalled() {
       if (hancur) return;
-      menungguBuffer = true;
-      if (callbacks.onStalled) callbacks.onStalled();
+      // Stalled saja tidak dianggap audio berhenti jika clock media masih maju.
+      if (callbacks.onStalled) callbacks.onStalled(generasi);
     }
 
     function onWaiting() {
-      if (hancur) return;
+      if (hancur || audio.paused || audio.ended) return;
       menungguBuffer = true;
-      if (callbacks.onWaiting) callbacks.onWaiting();
+      statusAudio = "buffering";
+      batalkanAnchor();
+      bersihkanTimerBuffer();
+      const genSaatIni = generasi;
+      timerBuffer = setTimer(() => {
+        timerBuffer = 0;
+        if (hancur || genSaatIni !== generasi || !menungguBuffer) return;
+        statusAudio = "error";
+        if (callbacks.onError) {
+          callbacks.onError("buffering_timeout", "Audio terlalu lama memuat. Coba ulang teknis.", genSaatIni);
+        }
+      }, timeoutBufferingMs);
+      if (callbacks.onWaiting) callbacks.onWaiting(genSaatIni);
     }
 
     function onPlaying() {
       if (hancur) return;
+      bersihkanTimerBuffer();
       menungguBuffer = false;
-      if (callbacks.onPlaying) callbacks.onPlaying();
+      statusAudio = "playing";
+      segarkanAnchor();
+      if (callbacks.onPlaying) callbacks.onPlaying(generasi);
+    }
+
+    function onSeeked() {
+      if (hancur) return;
+      if (!audio.paused && !audio.ended && !menungguBuffer) segarkanAnchor();
+    }
+
+    function onRateChange() {
+      if (hancur) return;
+      if (!audio.paused && !audio.ended && !menungguBuffer) segarkanAnchor();
     }
 
     function onLoadedMetadata() {
-      if (!hancur && callbacks.onReady) callbacks.onReady(durasiMs());
+      if (!hancur && callbacks.onReady) callbacks.onReady(durasiMs(), generasi);
     }
 
     audio.addEventListener("ended", onEnded);
@@ -49,51 +175,129 @@
     audio.addEventListener("stalled", onStalled);
     audio.addEventListener("waiting", onWaiting);
     audio.addEventListener("playing", onPlaying);
+    audio.addEventListener("seeked", onSeeked);
+    audio.addEventListener("ratechange", onRateChange);
     audio.addEventListener("loadedmetadata", onLoadedMetadata);
 
     function durasiMs() {
       return Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration * 1000 : 0;
     }
 
-    function waktuLaguMs() {
-      return Number.isFinite(audio.currentTime) && audio.currentTime >= 0 ? audio.currentTime * 1000 : 0;
-    }
-
     function aturWaktuDetik(detik) {
       if (!Number.isFinite(detik) || detik < 0) return;
       try {
         audio.currentTime = detik;
+        lastCurrentTimeMs = detik * 1000;
+        if (anchor.valid) segarkanAnchor();
       } catch {
         // Seek bisa ditolak sebelum metadata siap; akan dicoba ulang saat play.
       }
     }
 
+    // Siapkan audio dari gesture pemain dalam kondisi muted agar tidak membocorkan fragmen suara sebelum countdown selesai.
+    function preUnlockDariGesture(mulaiDetik) {
+      if (hancur) return Promise.resolve({ ok: false, generasi });
+      const gen = ++generasi;
+      statusAudio = "loading";
+      batalkanAnchor();
+      if (Number.isFinite(mulaiDetik) && mulaiDetik >= 0) {
+        aturWaktuDetik(mulaiDetik);
+      }
+      const muteSebelumnya = audio.muted;
+      audio.muted = true;
+      try {
+        const hasil = audio.play();
+        if (hasil && typeof hasil.then === "function") {
+          return hasil.then(() => {
+            if (hancur || gen !== generasi) {
+              audio.muted = muteSebelumnya;
+              return { ok: false, stale: true, generasi: gen };
+            }
+            audio.pause();
+            if (Number.isFinite(mulaiDetik) && mulaiDetik >= 0) aturWaktuDetik(mulaiDetik);
+            audio.muted = muteSebelumnya;
+            statusAudio = "paused";
+            return { ok: true, generasi: gen };
+          }).catch(() => {
+            audio.muted = muteSebelumnya;
+            if (!hancur && gen === generasi) {
+              statusAudio = "error";
+              if (callbacks.onError) {
+                callbacks.onError("play_ditolak", "Pemutaran audio ditolak peramban. Ketuk tombol untuk mulai.", gen);
+              }
+            }
+            return { ok: false, generasi: gen };
+          });
+        }
+        audio.pause();
+        if (Number.isFinite(mulaiDetik) && mulaiDetik >= 0) aturWaktuDetik(mulaiDetik);
+        audio.muted = muteSebelumnya;
+        statusAudio = "paused";
+        return Promise.resolve({ ok: true, generasi: gen });
+      } catch {
+        audio.muted = muteSebelumnya;
+        statusAudio = "error";
+        if (callbacks.onError) {
+          callbacks.onError("play_ditolak", "Pemutaran audio gagal dimulai.", gen);
+        }
+        return Promise.resolve({ ok: false, generasi: gen });
+      }
+    }
+
     function mulaiDariGesture(mulaiDetik) {
       if (hancur) return Promise.resolve(false);
+      const gen = ++generasi;
+      bersihkanTimerBuffer();
+      menungguBuffer = false;
+      audio.muted = false;
       if (Number.isFinite(mulaiDetik) && mulaiDetik >= 0) {
         aturWaktuDetik(mulaiDetik);
       }
       try {
         const hasil = audio.play();
         if (hasil && typeof hasil.then === "function") {
-          return hasil.then(() => true).catch((err) => {
-            if (!hancur && callbacks.onError) {
-              callbacks.onError("play_ditolak", "Pemutaran audio ditolak peramban. Ketuk tombol ulang teknis.");
+          return hasil.then(() => {
+            if (hancur || gen !== generasi) {
+              audio.pause();
+              return false;
+            }
+            statusAudio = "playing";
+            segarkanAnchor();
+            return true;
+          }).catch(() => {
+            if (!hancur && gen === generasi) {
+              statusAudio = "error";
+              batalkanAnchor();
+              if (callbacks.onError) {
+                callbacks.onError("play_ditolak", "Pemutaran audio ditolak peramban. Ketuk tombol untuk mulai.", gen);
+              }
             }
             return false;
           });
         }
+        statusAudio = "playing";
+        segarkanAnchor();
         return Promise.resolve(true);
       } catch {
-        if (!hancur && callbacks.onError) {
-          callbacks.onError("play_ditolak", "Pemutaran audio gagal dimulai.");
+        statusAudio = "error";
+        batalkanAnchor();
+        if (callbacks.onError) {
+          callbacks.onError("play_ditolak", "Pemutaran audio gagal dimulai.", gen);
         }
         return Promise.resolve(false);
       }
     }
 
     function jeda() {
-      if (!hancur) audio.pause();
+      if (hancur) return;
+      generasi++;
+      bersihkanTimerBuffer();
+      menungguBuffer = false;
+      batalkanAnchor();
+      audio.pause();
+      if (statusAudio !== "finished" && statusAudio !== "error") {
+        statusAudio = "paused";
+      }
     }
 
     function lanjutDariGesture() {
@@ -101,18 +305,24 @@
     }
 
     function sedangBerjalan() {
-      return !hancur && !audio.paused && !audio.ended && !menungguBuffer;
+      return !hancur && !audio.paused && !audio.ended && !menungguBuffer && statusAudio === "playing";
     }
 
     function hancurkan() {
       if (hancur) return;
       hancur = true;
+      generasi++;
+      bersihkanTimerBuffer();
+      batalkanAnchor();
+      statusAudio = "disposed";
       audio.pause();
       audio.removeEventListener("ended", onEnded);
       audio.removeEventListener("error", onError);
       audio.removeEventListener("stalled", onStalled);
       audio.removeEventListener("waiting", onWaiting);
       audio.removeEventListener("playing", onPlaying);
+      audio.removeEventListener("seeked", onSeeked);
+      audio.removeEventListener("ratechange", onRateChange);
       audio.removeEventListener("loadedmetadata", onLoadedMetadata);
       audio.removeAttribute("src");
       try {
@@ -123,13 +333,17 @@
     }
 
     return {
+      preUnlockDariGesture,
       mulaiDariGesture,
       lanjutDariGesture,
       jeda,
       aturWaktuDetik,
       waktuLaguMs,
+      petakanWaktuEvent,
       durasiMs,
       sedangBerjalan,
+      status: () => statusAudio,
+      generasi: () => generasi,
       hancurkan
     };
   }
@@ -140,13 +354,19 @@
     const tombolLane = opsi.tombolLane ?? [];
     const petaTombol = new Map((opsi.tombolKode ?? config.rhythm.tombolLane).map((kode, lane) => [kode, lane]));
 
+    let aktif = true;
     const kunciAktif = new Set();
     const pointerAktif = new Map(); // pointerId -> lane
     const hitunganLane = Array(config.rhythm.jumlahLane).fill(0);
 
     function aktifkanLane(lane, sumber, timeStamp) {
+      if (!aktif) return;
+      const sebelum = hitunganLane[lane];
       hitunganLane[lane]++;
-      if (opsi.onTekan) opsi.onTekan(lane, sumber, timeStamp);
+      // Hanya transisi 0 -> 1 pada lane yang memicu input baru (mencegah ghost ganda multi-device saat lane masih ditahan).
+      if (sebelum === 0 && opsi.onTekan) {
+        opsi.onTekan(lane, sumber, timeStamp);
+      }
     }
 
     function nonaktifkanLane(lane) {
@@ -166,19 +386,20 @@
     }
 
     function onKeyDown(event) {
+      if (!aktif) return;
       if (event.code === "Escape") {
         if (!event.repeat && opsi.onPause) opsi.onPause();
         return;
       }
       const lane = petaTombol.get(event.code);
       if (lane === undefined) return;
-      // Abaikan keyboard repeat agar satu tahanan tidak memicu judgment ganda.
       if (event.repeat || kunciAktif.has(event.code)) return;
       kunciAktif.add(event.code);
       aktifkanLane(lane, "keyboard", event.timeStamp);
     }
 
     function onKeyUp(event) {
+      if (!aktif) return;
       const lane = petaTombol.get(event.code);
       if (lane === undefined || !kunciAktif.has(event.code)) return;
       kunciAktif.delete(event.code);
@@ -186,11 +407,13 @@
     }
 
     function onBlur() {
+      if (!aktif) return;
       lepasSemuaLane();
       if (opsi.onGangguanFokus) opsi.onGangguanFokus("blur");
     }
 
     function onVisibilityChange() {
+      if (!aktif) return;
       if (dokumen.hidden) {
         lepasSemuaLane();
         if (opsi.onGangguanFokus) opsi.onGangguanFokus("hidden");
@@ -200,6 +423,7 @@
     const listenerTombol = [];
     tombolLane.forEach((el, lane) => {
       function onPointerDown(event) {
+        if (!aktif) return;
         if (event.button !== undefined && event.button !== 0 && event.pointerType === "mouse") return;
         event.preventDefault();
         if (pointerAktif.has(event.pointerId)) return;
@@ -230,6 +454,7 @@
     dokumen.addEventListener("visibilitychange", onVisibilityChange);
 
     function lepas() {
+      aktif = false;
       lepasSemuaLane();
       targetKey.removeEventListener("keydown", onKeyDown);
       targetKey.removeEventListener("keyup", onKeyUp);
@@ -247,5 +472,5 @@
     return { lepas, lepasSemuaLane };
   }
 
-  GAME.RhythmAdapter = { buatAudio, pasangInput };
+  GAME.RhythmAdapter = { normalisasiWaktuEvent, buatAudio, pasangInput };
 })();

@@ -28,6 +28,12 @@
     return "tinggi";
   }
 
+  const OUTCOME_SAH = new Set(["completed", "abandoned"]);
+
+  function normalisasiOutcome(outcome) {
+    return outcome === undefined ? "completed" : outcome;
+  }
+
   function validasiDaftarAttempt(daftar) {
     if (!Array.isArray(daftar)) return { ok: false, alasan: "Daftar percobaan prolog harus berupa array." };
     if (daftar.length > cfg.maksAttempt) {
@@ -39,6 +45,7 @@
       if (!apakahObjek(item)) return { ok: false, alasan: "Percobaan ke-" + (i + 1) + " harus berupa objek." };
 
       const { stage, accuracy, retry } = item;
+      const outcome = normalisasiOutcome(item.outcome);
       const indeks = cfg.urutanStage.indexOf(stage);
       if (indeks === -1) return { ok: false, alasan: "Stage tidak dikenal pada percobaan ke-" + (i + 1) + ": " + stage };
       if (typeof accuracy !== "number" || !Number.isFinite(accuracy) || accuracy < 0 || accuracy > 100) {
@@ -47,6 +54,9 @@
       if (typeof retry !== "boolean") {
         return { ok: false, alasan: "Status retry harus boolean pada percobaan ke-" + (i + 1) + "." };
       }
+      if (!OUTCOME_SAH.has(outcome)) {
+        return { ok: false, alasan: "Outcome tidak dikenal pada percobaan ke-" + (i + 1) + ": " + outcome };
+      }
 
       if (i === 0) {
         if (indeks !== 0) return { ok: false, alasan: "Percobaan pertama harus dimulai dari stage " + cfg.urutanStage[0] + "." };
@@ -54,13 +64,14 @@
       } else {
         const sebelumnya = daftar[i - 1];
         const indeksSebelumnya = cfg.urutanStage.indexOf(sebelumnya.stage);
+        const outcomeSebelumnya = normalisasiOutcome(sebelumnya.outcome);
         if (retry) {
           if (indeks !== indeksSebelumnya) {
             return { ok: false, alasan: "Retry pada percobaan ke-" + (i + 1) + " harus mengulang stage yang sama." };
           }
         } else {
-          if (sebelumnya.accuracy < cfg.ambangClear) {
-            return { ok: false, alasan: "Tidak bisa lanjut stage sebelum percobaan sebelumnya clear (>= " + cfg.ambangClear + "%)." };
+          if (outcomeSebelumnya !== "completed" || sebelumnya.accuracy < cfg.ambangClear) {
+            return { ok: false, alasan: "Tidak bisa lanjut stage sebelum percobaan sebelumnya selesai dan clear (>= " + cfg.ambangClear + "%)." };
           }
           if (indeks !== indeksSebelumnya + 1) {
             return { ok: false, alasan: "Stage harus naik berurutan tanpa melompat atau melewati stage terakhir." };
@@ -122,7 +133,8 @@
 
     const terakhir = sesi.attempt[jumlah - 1];
     const indeks = cfg.urutanStage.indexOf(terakhir.stage);
-    const clear = terakhir.accuracy >= cfg.ambangClear;
+    const outcomeTerakhir = normalisasiOutcome(terakhir.outcome);
+    const clear = outcomeTerakhir === "completed" && terakhir.accuracy >= cfg.ambangClear;
     const batasTercapai = sisaAttempt === 0;
     const stageBerikut = (!batasTercapai && clear && indeks + 1 < cfg.urutanStage.length)
       ? cfg.urutanStage[indeks + 1]
@@ -154,8 +166,15 @@
     }
 
     const daftarBaru = [
-      ...sesi.attempt.map(({ stage, accuracy, retry }) => ({ stage, accuracy, retry })),
-      { stage: entri.stage, accuracy: entri.accuracy, retry: entri.retry }
+      ...sesi.attempt.map(({ stage, accuracy, retry, outcome }) => ({
+        stage, accuracy, retry, outcome: normalisasiOutcome(outcome)
+      })),
+      {
+        stage: entri.stage,
+        accuracy: entri.accuracy,
+        retry: entri.retry,
+        outcome: normalisasiOutcome(entri.outcome)
+      }
     ];
     const cek = validasiDaftarAttempt(daftarBaru);
     if (!cek.ok) return { ok: false, alasan: cek.alasan, sesi };
@@ -173,7 +192,8 @@
       ok: true,
       sesi: sesiBaru,
       attempt: { ...terakhir },
-      clear: terakhir.accuracy >= cfg.ambangClear,
+      outcome: terakhir.outcome,
+      clear: terakhir.outcome === "completed" && terakhir.accuracy >= cfg.ambangClear,
       jamMalam: waktu,
       opsi: opsiBerikut(sesiBaru)
     };
@@ -245,7 +265,12 @@
 
     const skip = masukan.skip === true;
     const abortTeknis = masukan.abortTeknis === true;
-    const attempt = (masukan.attempt ?? []).map(({ stage, accuracy, retry }) => ({ stage, accuracy, retry }));
+    const attempt = (masukan.attempt ?? []).map(({ stage, accuracy, retry, outcome }) => ({
+      stage,
+      accuracy,
+      retry,
+      outcome: normalisasiOutcome(outcome)
+    }));
 
     if (skip) {
       const waktu = jamMalam(0);
@@ -317,8 +342,12 @@
     }
 
     const stageAkhir = cfg.urutanStage[cfg.urutanStage.length - 1];
-    const extremeSelesai = attempt.some((item) => item.stage === stageAkhir);
-    const extremeClear = attempt.some((item) => item.stage === stageAkhir && item.accuracy >= cfg.ambangClear);
+    const abandonedCount = attempt.filter((item) => item.outcome === "abandoned").length;
+    // Penalti Extreme +10 dan unlock Encore hanya berlaku pada completed Extreme, bukan abandoned.
+    const extremeSelesai = attempt.some((item) => item.stage === stageAkhir && item.outcome === "completed");
+    const extremeClear = attempt.some((item) =>
+      item.stage === stageAkhir && item.outcome === "completed" && item.accuracy >= cfg.ambangClear
+    );
     const akurasiTerbaik = Math.max(...attempt.map((item) => item.accuracy));
     const kategori = kategoriAkurasi(akurasiTerbaik);
 
@@ -349,6 +378,7 @@
       attempt,
       totalAttempt,
       retryCount,
+      abandonedCount,
       stageTertinggi,
       stageTertinggiNomor,
       extremeSelesai,

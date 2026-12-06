@@ -90,6 +90,18 @@ GAME.config = {
       good: 0.5,
       miss: 0
     },
+    bobotGhost: 0.25,             // penalti ghost tap pada denominator akurasi (usulan V1.1.1)
+    missGraceMs: 50,              // tunda finalisasi miss 50 ms tanpa memperluas window ±45/±100 ms
+    countdownDetik: 3,
+    countdownLangkahMs: 1000,
+    timeoutBufferingMs: 8000,
+    ambangRank: [
+      { id: "S", min: 95 },
+      { id: "A", min: 85 },
+      { id: "B", min: 70 },
+      { id: "C", min: 50 },
+      { id: "D", min: 0 }
+    ],
     offsetDefaultMs: 0,           // positif memajukan waktu baca terhadap clock audio
     dprMaks: 2
   }
