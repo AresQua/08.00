@@ -293,7 +293,7 @@
       perbaruiHud(true);
 
       audio.mulaiDariGesture(detikTarget).then((ok) => {
-        if (!ok || token !== sesiToken || faseLokal !== "bermain") return;
+        if (!ok || token !== sesiToken || faseLokal !== "bermain" || !audio || !audio.sedangBerjalan()) return;
         musikPernahMulai = true;
         jalankanLoopRender(token);
       });
@@ -317,15 +317,15 @@
       if (!audio) {
         audio = RhythmAdapter.buatAudio(config.rhythm.audioSrc, {
           onEnded: (durasiAktualMs) => {
-            if (token !== sesiToken && faseLokal !== "bermain") return;
+            if (sudahKomit || (faseLokal !== "bermain" && faseLokal !== "buffering")) return;
             selesaikanPermainan(durasiAktualMs);
           },
           onError: (jenis, pesan) => {
-            if (faseLokal === "selesai" || faseLokal === "abandoned" || faseLokal === "disposed") return;
+            if (sudahKomit || faseLokal === "selesai" || faseLokal === "abandoned" || faseLokal === "disposed") return;
             tampilkanFallbackTeknis(pesan, jenis);
           },
           onWaiting: () => {
-            if (faseLokal !== "bermain") return;
+            if (sudahKomit || faseLokal !== "bermain") return;
             faseLokal = "buffering";
             state.status = "buffering";
             if (input) input.lepasSemuaLane();
@@ -333,12 +333,11 @@
             tampilkanOverlay([buatElemen("p", "rhythm-teks", "Memuat audio...")]);
           },
           onPlaying: () => {
-            if (faseLokal === "buffering") {
-              faseLokal = "bermain";
-              state.status = "bermain";
-              sembunyikanOverlay();
-              perbaruiHud(true);
-            }
+            if (sudahKomit || faseLokal !== "buffering") return;
+            faseLokal = "bermain";
+            state.status = "bermain";
+            sembunyikanOverlay();
+            perbaruiHud(true);
           }
         });
       }

@@ -36,6 +36,7 @@
     let hancur = false;
     let statusAudio = "siap"; // siap | loading | playing | paused | buffering | finished | error | disposed
     let generasi = 0;
+    let sedangPreUnlock = false;
     let menungguBuffer = false;
     let timerBuffer = 0;
     let lastCurrentTimeMs = 0;
@@ -106,16 +107,19 @@
     }
 
     function onEnded() {
-      if (hancur || statusAudio === "finished") return;
+      if (hancur || sedangPreUnlock || (statusAudio !== "playing" && statusAudio !== "buffering")) return;
       bersihkanTimerBuffer();
+      menungguBuffer = false;
       batalkanAnchor();
       statusAudio = "finished";
       if (callbacks.onEnded) callbacks.onEnded(durasiMs(), generasi);
     }
 
     function onError() {
-      if (hancur) return;
+      if (hancur || statusAudio === "disposed" || statusAudio === "finished") return;
       bersihkanTimerBuffer();
+      menungguBuffer = false;
+      sedangPreUnlock = false;
       batalkanAnchor();
       statusAudio = "error";
       if (callbacks.onError) {
@@ -124,13 +128,13 @@
     }
 
     function onStalled() {
-      if (hancur) return;
+      if (hancur || sedangPreUnlock || statusAudio !== "playing") return;
       // Stalled saja tidak dianggap audio berhenti jika clock media masih maju.
       if (callbacks.onStalled) callbacks.onStalled(generasi);
     }
 
     function onWaiting() {
-      if (hancur || audio.paused || audio.ended) return;
+      if (hancur || sedangPreUnlock || audio.paused || audio.ended || statusAudio !== "playing") return;
       menungguBuffer = true;
       statusAudio = "buffering";
       batalkanAnchor();
@@ -138,7 +142,7 @@
       const genSaatIni = generasi;
       timerBuffer = setTimer(() => {
         timerBuffer = 0;
-        if (hancur || genSaatIni !== generasi || !menungguBuffer) return;
+        if (hancur || genSaatIni !== generasi || !menungguBuffer || statusAudio !== "buffering") return;
         statusAudio = "error";
         if (callbacks.onError) {
           callbacks.onError("buffering_timeout", "Audio terlalu lama memuat. Coba ulang teknis.", genSaatIni);
@@ -148,7 +152,9 @@
     }
 
     function onPlaying() {
-      if (hancur) return;
+      // Abaikan event playing stale setelah jeda/disposal/error atau selama pre-unlock muted.
+      if (hancur || sedangPreUnlock || audio.paused || audio.ended) return;
+      if (statusAudio !== "playing" && statusAudio !== "buffering" && statusAudio !== "loading") return;
       bersihkanTimerBuffer();
       menungguBuffer = false;
       statusAudio = "playing";
@@ -157,12 +163,12 @@
     }
 
     function onSeeked() {
-      if (hancur) return;
+      if (hancur || sedangPreUnlock || statusAudio !== "playing") return;
       if (!audio.paused && !audio.ended && !menungguBuffer) segarkanAnchor();
     }
 
     function onRateChange() {
-      if (hancur) return;
+      if (hancur || sedangPreUnlock || statusAudio !== "playing") return;
       if (!audio.paused && !audio.ended && !menungguBuffer) segarkanAnchor();
     }
 
@@ -198,44 +204,51 @@
     function preUnlockDariGesture(mulaiDetik) {
       if (hancur) return Promise.resolve({ ok: false, generasi });
       const gen = ++generasi;
+      bersihkanTimerBuffer();
+      menungguBuffer = false;
+      sedangPreUnlock = true;
       statusAudio = "loading";
       batalkanAnchor();
       if (Number.isFinite(mulaiDetik) && mulaiDetik >= 0) {
         aturWaktuDetik(mulaiDetik);
       }
-      const muteSebelumnya = audio.muted;
       audio.muted = true;
       try {
         const hasil = audio.play();
         if (hasil && typeof hasil.then === "function") {
           return hasil.then(() => {
+            // Generation lama dilarang melakukan side effect apa pun (termasuk audio.muted/pause/status).
             if (hancur || gen !== generasi) {
-              audio.muted = muteSebelumnya;
               return { ok: false, stale: true, generasi: gen };
             }
+            sedangPreUnlock = false;
             audio.pause();
             if (Number.isFinite(mulaiDetik) && mulaiDetik >= 0) aturWaktuDetik(mulaiDetik);
-            audio.muted = muteSebelumnya;
+            audio.muted = false;
             statusAudio = "paused";
             return { ok: true, generasi: gen };
           }).catch(() => {
-            audio.muted = muteSebelumnya;
-            if (!hancur && gen === generasi) {
-              statusAudio = "error";
-              if (callbacks.onError) {
-                callbacks.onError("play_ditolak", "Pemutaran audio ditolak peramban. Ketuk tombol untuk mulai.", gen);
-              }
+            if (hancur || gen !== generasi) {
+              return { ok: false, stale: true, generasi: gen };
+            }
+            sedangPreUnlock = false;
+            audio.muted = false;
+            statusAudio = "error";
+            if (callbacks.onError) {
+              callbacks.onError("play_ditolak", "Pemutaran audio ditolak peramban. Ketuk tombol untuk mulai.", gen);
             }
             return { ok: false, generasi: gen };
           });
         }
+        sedangPreUnlock = false;
         audio.pause();
         if (Number.isFinite(mulaiDetik) && mulaiDetik >= 0) aturWaktuDetik(mulaiDetik);
-        audio.muted = muteSebelumnya;
+        audio.muted = false;
         statusAudio = "paused";
         return Promise.resolve({ ok: true, generasi: gen });
       } catch {
-        audio.muted = muteSebelumnya;
+        sedangPreUnlock = false;
+        audio.muted = false;
         statusAudio = "error";
         if (callbacks.onError) {
           callbacks.onError("play_ditolak", "Pemutaran audio gagal dimulai.", gen);
@@ -249,6 +262,9 @@
       const gen = ++generasi;
       bersihkanTimerBuffer();
       menungguBuffer = false;
+      sedangPreUnlock = false;
+      statusAudio = "loading";
+      batalkanAnchor();
       audio.muted = false;
       if (Number.isFinite(mulaiDetik) && mulaiDetik >= 0) {
         aturWaktuDetik(mulaiDetik);
@@ -257,23 +273,34 @@
         const hasil = audio.play();
         if (hasil && typeof hasil.then === "function") {
           return hasil.then(() => {
+            // Generation lama dilarang melakukan side effect terhadap playback generation aktif.
             if (hancur || gen !== generasi) {
-              audio.pause();
+              return false;
+            }
+            if (audio.paused || audio.ended) {
+              statusAudio = audio.ended ? "finished" : "paused";
+              batalkanAnchor();
               return false;
             }
             statusAudio = "playing";
             segarkanAnchor();
             return true;
           }).catch(() => {
-            if (!hancur && gen === generasi) {
-              statusAudio = "error";
-              batalkanAnchor();
-              if (callbacks.onError) {
-                callbacks.onError("play_ditolak", "Pemutaran audio ditolak peramban. Ketuk tombol untuk mulai.", gen);
-              }
+            if (hancur || gen !== generasi) {
+              return false;
+            }
+            statusAudio = "error";
+            batalkanAnchor();
+            if (callbacks.onError) {
+              callbacks.onError("play_ditolak", "Pemutaran audio ditolak peramban. Ketuk tombol untuk mulai.", gen);
             }
             return false;
           });
+        }
+        if (audio.paused || audio.ended) {
+          statusAudio = audio.ended ? "finished" : "paused";
+          batalkanAnchor();
+          return Promise.resolve(false);
         }
         statusAudio = "playing";
         segarkanAnchor();
@@ -293,6 +320,10 @@
       generasi++;
       bersihkanTimerBuffer();
       menungguBuffer = false;
+      if (sedangPreUnlock) {
+        sedangPreUnlock = false;
+        audio.muted = false;
+      }
       batalkanAnchor();
       audio.pause();
       if (statusAudio !== "finished" && statusAudio !== "error") {
@@ -305,7 +336,7 @@
     }
 
     function sedangBerjalan() {
-      return !hancur && !audio.paused && !audio.ended && !menungguBuffer && statusAudio === "playing";
+      return !hancur && !sedangPreUnlock && !audio.paused && !audio.ended && !menungguBuffer && statusAudio === "playing";
     }
 
     function hancurkan() {
@@ -313,8 +344,11 @@
       hancur = true;
       generasi++;
       bersihkanTimerBuffer();
+      menungguBuffer = false;
+      sedangPreUnlock = false;
       batalkanAnchor();
       statusAudio = "disposed";
+      audio.muted = false;
       audio.pause();
       audio.removeEventListener("ended", onEnded);
       audio.removeEventListener("error", onError);

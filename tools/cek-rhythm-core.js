@@ -53,10 +53,13 @@ function muatKonteks() {
     play() {
       if (this.rejectPlay) return Promise.reject(new Error("NotAllowedError"));
       if (this.deferPlay) {
-        return new Promise((resolve) => {
-          this._pendingResolvers.push(() => {
-            this.paused = false;
-            resolve();
+        return new Promise((resolve, reject) => {
+          this._pendingResolvers.push({
+            resolve: (ubahPaused = true) => {
+              if (ubahPaused) this.paused = false;
+              resolve();
+            },
+            reject: (err = new Error("AbortError")) => reject(err)
           });
         });
       }
@@ -64,9 +67,19 @@ function muatKonteks() {
       if (!this.muted) this.dispatch("playing");
       return Promise.resolve();
     }
+    resolvePending(indeks = 0, ubahPaused = true) {
+      const item = this._pendingResolvers[indeks];
+      if (!item) throw new Error("Pending play tidak ditemukan pada indeks " + indeks);
+      item.resolve(ubahPaused);
+    }
+    rejectPending(indeks = 0, err) {
+      const item = this._pendingResolvers[indeks];
+      if (!item) throw new Error("Pending play tidak ditemukan pada indeks " + indeks);
+      item.reject(err);
+    }
     flushPlay() {
       const list = this._pendingResolvers.splice(0);
-      for (const fn of list) fn();
+      for (const item of list) item.resolve(false);
     }
     pause() { this.paused = true; }
     removeAttribute(k) { if (k === "src") this.src = ""; }
@@ -547,7 +560,118 @@ console.log("PASS 5: Anti-spam 4-lane (<50% semua chart), input cepat Extreme 10
     assert.strictEqual(ins.jumlahListener("ended"), 0);
     assert.strictEqual(ins.src, "");
   }
-  console.log("PASS 6: Input dedup 0->1, stale event/promise generation token, waiting/stalled, timestamp norm, & 20x cleanup");
+
+  // 6c. Overlap dua playback generation (urutan resolve/reject berbeda), stale preUnlock, & stale audio events
+  {
+    // Skenario 1 (reproduksi review): Start A -> jeda() -> Start B -> Resolve B -> Resolve stale A -> B harus tetap playing!
+    let errOvl = [];
+    let endedOvl = 0;
+    const tMap = new Map();
+    let tid = 0;
+    const a1 = RhythmAdapter.buatAudio("aset/rhythm/one-more-night.mp3", {
+      timeoutBufferingMs: 500,
+      sekarang: () => 5000,
+      setTimeout: (fn, ms) => { const id = ++tid; tMap.set(id, { fn, ms }); return id; },
+      clearTimeout: (id) => tMap.delete(id),
+      onError: (j, p) => errOvl.push({ j, p }),
+      onEnded: () => endedOvl++
+    });
+    const m1 = audioInstances.at(-1);
+    m1.deferPlay = true;
+
+    const pA = a1.mulaiDariGesture(0); // pending #0 (gen 1)
+    a1.jeda();                         // gen 2
+    const pB = a1.mulaiDariGesture(5); // pending #1 (gen 3)
+    m1.resolvePending(1, true);        // Resolve B dulu -> playback B aktif
+    const okB = await pB;
+    assert.strictEqual(okB, true);
+    assert.strictEqual(m1.paused, false);
+    assert.strictEqual(a1.status(), "playing");
+    assert.strictEqual(a1.sedangBerjalan(), true);
+
+    m1.resolvePending(0, false);       // Resolve A yang stale -> DILARANG memanggil audio.pause()!
+    const okA = await pA;
+    assert.strictEqual(okA, false);
+    assert.strictEqual(m1.paused, false, "Stale promise A tidak boleh menghentikan playback B");
+    assert.strictEqual(a1.status(), "playing");
+    assert.strictEqual(a1.sedangBerjalan(), true);
+    assert.strictEqual(errOvl.length, 0);
+
+    // Skenario 2 (urutan terbalik): Start C -> jeda() -> Start D -> Resolve stale C -> Resolve D
+    a1.jeda();
+    const pC = a1.mulaiDariGesture(10); // pending #2
+    a1.jeda();
+    const pD = a1.mulaiDariGesture(15); // pending #3
+    m1.resolvePending(2, false);        // Resolve stale C sebelum D
+    assert.strictEqual(await pC, false);
+    m1.resolvePending(3, true);         // Resolve D
+    assert.strictEqual(await pD, true);
+    assert.strictEqual(m1.paused, false);
+    assert.strictEqual(a1.status(), "playing");
+    assert.strictEqual(a1.sedangBerjalan(), true);
+
+    // Skenario 3 (stale reject setelah playback aktif): Start E -> jeda() -> Start F (aktif) -> Reject stale E
+    a1.jeda();
+    const pE = a1.mulaiDariGesture(20); // pending #4
+    a1.jeda();
+    const pF = a1.mulaiDariGesture(25); // pending #5
+    m1.resolvePending(5, true);
+    assert.strictEqual(await pF, true);
+    m1.rejectPending(4, new Error("AbortError"));
+    assert.strictEqual(await pE, false);
+    assert.strictEqual(errOvl.length, 0, "Stale reject tidak boleh memicu onError");
+    assert.strictEqual(a1.status(), "playing");
+    assert.strictEqual(m1.paused, false);
+    assert.strictEqual(a1.sedangBerjalan(), true);
+
+    // Skenario 4 (stale preUnlock resolve & reject setelah mulaiDariGesture aktif): tidak boleh mutasi audio.muted
+    a1.jeda();
+    const pPre1 = a1.preUnlockDariGesture(0); // pending #6 (set muted=true)
+    const pLive1 = a1.mulaiDariGesture(0);    // pending #7 (set muted=false)
+    m1.resolvePending(7, true);
+    assert.strictEqual(await pLive1, true);
+    assert.strictEqual(m1.muted, false);
+    m1.resolvePending(6, false);              // stale preUnlock resolve
+    const rPre1 = await pPre1;
+    assert.strictEqual(rPre1.stale, true);
+    assert.strictEqual(m1.muted, false, "Stale preUnlock resolve tidak boleh mengubah audio.muted");
+    assert.strictEqual(m1.paused, false);
+    assert.strictEqual(a1.status(), "playing");
+
+    a1.jeda();
+    const pPre2 = a1.preUnlockDariGesture(0); // pending #8
+    const pLive2 = a1.mulaiDariGesture(0);    // pending #9
+    m1.resolvePending(9, true);
+    assert.strictEqual(await pLive2, true);
+    m1.rejectPending(8, new Error("AbortError"));
+    const rPre2 = await pPre2;
+    assert.strictEqual(rPre2.stale, true);
+    assert.strictEqual(m1.muted, false, "Stale preUnlock reject tidak boleh mengubah audio.muted");
+    assert.strictEqual(errOvl.length, 0);
+    assert.strictEqual(a1.status(), "playing");
+
+    // Skenario 5 (stale DOM events setelah jeda & buffering timeout stale)
+    m1.dispatch("waiting");
+    assert.strictEqual(a1.status(), "buffering");
+    const staleTimer = [...tMap.values()][0];
+    a1.jeda();
+    assert.strictEqual(a1.status(), "paused");
+    staleTimer.fn(); // timer buffering dari generasi sebelum jeda tidak boleh memicu error
+    assert.strictEqual(errOvl.length, 0);
+    assert.strictEqual(a1.status(), "paused");
+
+    // Stale playing / waiting / ended saat paused diabaikan
+    m1.dispatch("playing");
+    m1.dispatch("waiting");
+    m1.dispatch("ended");
+    assert.strictEqual(a1.status(), "paused");
+    assert.strictEqual(a1.sedangBerjalan(), false);
+    assert.strictEqual(endedOvl, 0);
+    assert.strictEqual(tMap.size, 0);
+
+    a1.hancurkan();
+  }
+  console.log("PASS 6: Input dedup 0->1, overlap generasi audio (resolve/reject/preUnlock/events), waiting/stalled, & 20x cleanup");
 
   // 7. Kompatibilitas Payload Legacy (10 Contoh BALANCING.md) & Regresi Baseline V1.0
   const legacyCases = [
