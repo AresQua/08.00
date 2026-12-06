@@ -514,10 +514,15 @@
         btn.addEventListener("click", () => mainkanEncore(stage));
         daftar.append(btn);
       }
+      const btnPengaturan = elemen("button", "Pengaturan", "prolog-btn");
+      btnPengaturan.type = "button";
+      btnPengaturan.addEventListener("click", () => {
+        GAME.PengaturanUI?.buka(document.querySelector("#app"));
+      });
       const btnKembali = elemen("button", "Kembali ke Menu", "prolog-btn");
       btnKembali.type = "button";
       btnKembali.addEventListener("click", kembaliKeMenu);
-      daftar.append(btnKembali);
+      daftar.append(btnPengaturan, btnKembali);
 
       isi.append(lencana, judul, teks, daftar);
       layar.append(isi);
@@ -626,6 +631,12 @@
     for (const dialog of root.querySelectorAll(".laci-tas")) pasangTutupDialog(dialog);
     pasangKoleksi(root);
     perbaruiTombolEncore();
+    const tombolPengaturanMenu = menuEl.querySelector(".menu-pengaturan");
+    if (tombolPengaturanMenu) {
+      tombolPengaturanMenu.addEventListener("click", () => {
+        GAME.PengaturanUI?.buka(root);
+      });
+    }
     if (tombolEncoreEl) {
       tombolEncoreEl.addEventListener("click", () => {
         tutupHalus(menuEl, () => bukaEncore());

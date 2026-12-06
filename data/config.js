@@ -103,6 +103,37 @@ GAME.config = {
       { id: "D", min: 0 }
     ],
     offsetDefaultMs: 0,           // positif memajukan waktu baca terhadap clock audio
-    dprMaks: 2
+    dprMaks: 2,
+    judulLagu: "One More Night",
+    approachDefaultMs: 1100,      // default 1100 ms; 550 ms hanya preset cepat
+    approachMinMs: 500,
+    approachMaksMs: 1800,
+    approachStepMs: 50,
+    approachPresetCepatMs: 550,
+    offsetMinMs: -200,
+    offsetMaksMs: 200,
+    offsetStepMs: 5,
+    kalibrasiPemanasanTap: 4,
+    kalibrasiMinTap: 12,
+    // Rentang geser receptor terpusat di config agar mudah diperluas bila playtest fisik memerlukan > ±12 px.
+    shiftReceptorPx: {
+      atas: -12,
+      standar: 0,
+      bawah: 12
+    },
+    tombolTerlarang: ["Escape", "Tab", "Enter", "Space"],
+    preferensiVersi: 1,
+    preferensiDefault: {
+      approachMs: 1100,
+      posisiReceptor: "standar",  // atas | standar | bawah
+      offsetMs: 0,
+      volumeMusik: 100,           // 0..100
+      volumeHit: 0,               // 0..100 (default Off)
+      efekVisual: "low",          // off | low | full
+      tampilEarlyLate: true,
+      getaran: false,
+      lebarDesktop: "standar",    // standar (390) | lebar (520) khusus rhythm
+      tombolLane: ["KeyD", "KeyF", "KeyJ", "KeyK"]
+    }
   }
 };

@@ -26,6 +26,7 @@
     let timerId = 0;
     let terpicu = false;
     let berhenti = false;
+    let jedaEksternal = false;
     let terpasang = false;
 
     function detikAktif() {
@@ -45,7 +46,7 @@
     }
 
     function mulaiHitung() {
-      if (berhenti || terpicu || dokumen.hidden) return;
+      if (berhenti || terpicu || dokumen.hidden || jedaEksternal) return;
       if (mulaiAktifMs === null) mulaiAktifMs = sekarang();
       const sisa = targetMs - akumulasiMs;
       if (sisa <= 0) {
@@ -55,7 +56,7 @@
       if (timerId) batalkanJadwal(timerId);
       timerId = jadwalkan(() => {
         timerId = 0;
-        if (berhenti || terpicu || dokumen.hidden) return;
+        if (berhenti || terpicu || dokumen.hidden || jedaEksternal) return;
         akumulasiMs += Math.max(0, sekarang() - mulaiAktifMs);
         mulaiAktifMs = sekarang();
         if (akumulasiMs >= targetMs) picu();
@@ -72,6 +73,14 @@
         akumulasiMs += Math.max(0, sekarang() - mulaiAktifMs);
         mulaiAktifMs = null;
       }
+    }
+
+    function setJedaEksternal(aktif) {
+      const nilai = Boolean(aktif);
+      if (jedaEksternal === nilai || berhenti || terpicu) return;
+      jedaEksternal = nilai;
+      if (jedaEksternal) jedaHitung();
+      else mulaiHitung();
     }
 
     function onVisibilityChange() {
@@ -92,7 +101,7 @@
         terpasang = true;
         dokumen.addEventListener("visibilitychange", onVisibilityChange);
       }
-      if (!dokumen.hidden) mulaiHitung();
+      if (!dokumen.hidden && !jedaEksternal) mulaiHitung();
     }
 
     function batal() {
@@ -102,7 +111,7 @@
       lepasListener();
     }
 
-    return { mulai, batal, detikAktif, sudahTerpicu: () => terpicu };
+    return { mulai, batal, setJedaEksternal, detikAktif, sudahTerpicu: () => terpicu };
   }
 
   function dialogHasil(hasilRhythm, opsi) {
@@ -132,9 +141,14 @@
     let handlers = {};
     let sesi = null;
     let timerSkip = null;
+    let lepasPantauSetting = null;
     let rhythmAktif = false;
 
     function bersihkanTimerSkip() {
+      if (lepasPantauSetting) {
+        lepasPantauSetting();
+        lepasPantauSetting = null;
+      }
       if (timerSkip) {
         timerSkip.batal();
         timerSkip = null;
@@ -227,6 +241,12 @@
           if (btnSkip.isConnected) btnSkip.hidden = false;
         }
       });
+      if (GAME.PengaturanUI?.pantauStatus) {
+        lepasPantauSetting = GAME.PengaturanUI.pantauStatus((terbuka) => {
+          timerSkip?.setJedaEksternal(terbuka);
+        });
+        if (GAME.PengaturanUI.sedangTerbuka?.()) timerSkip.setJedaEksternal(true);
+      }
       timerSkip.mulai();
     }
 

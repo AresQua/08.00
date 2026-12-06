@@ -23,6 +23,102 @@
     return { ok: false, waktuMs: perfNow, sumber: "fallback" };
   }
 
+  // Label ramah tampilan untuk kode tombol fisik keyboard (hasil remap).
+  function labelTombol(kode) {
+    if (typeof kode !== "string" || !kode) return "?";
+    if (kode.startsWith("Key") && kode.length === 4) return kode.slice(3);
+    if (kode.startsWith("Digit") && kode.length === 6) return kode.slice(5);
+    const peta = {
+      Semicolon: ";", Comma: ",", Period: ".", Slash: "/",
+      BracketLeft: "[", BracketRight: "]", Quote: "'", Minus: "-", Equal: "=",
+      ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓"
+    };
+    return peta[kode] || kode.slice(0, 4).toUpperCase();
+  }
+
+  // Kalkulasi kalibrasi offset median (tahan outlier), konsisten dengan waktuEfektif = songTime + offset.
+  function hitungOffsetKalibrasi(daftarErrorMs, opsi = {}) {
+    const r = config.rhythm ?? {};
+    const pemanasan = Number.isInteger(opsi.pemanasan) ? opsi.pemanasan : (r.kalibrasiPemanasanTap ?? 4);
+    const minTap = Number.isInteger(opsi.minTap) ? opsi.minTap : (r.kalibrasiMinTap ?? 12);
+    const minOffset = r.offsetMinMs ?? -200;
+    const maksOffset = r.offsetMaksMs ?? 200;
+    const step = r.offsetStepMs ?? 5;
+
+    if (!Array.isArray(daftarErrorMs)) {
+      return { ok: false, alasan: "Data sampel kalibrasi harus berupa array.", jumlahValid: 0 };
+    }
+    const valid = daftarErrorMs
+      .slice(pemanasan)
+      .filter((v) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= 500)
+      .sort((a, b) => a - b);
+
+    if (valid.length < minTap) {
+      return {
+        ok: false,
+        alasan: "Diperlukan minimal " + minTap + " ketukan setelah " + pemanasan + " ketukan pemanasan.",
+        jumlahValid: valid.length
+      };
+    }
+
+    const tengah = Math.floor(valid.length / 2);
+    const medianErrorMs = valid.length % 2 === 1
+      ? valid[tengah]
+      : (valid[tengah - 1] + valid[tengah]) / 2;
+
+    // Jika pemain mengetuk terlambat (+20 ms dari ketukan), offset perlu negatif (-20 ms) agar waktuEfektif mundur ke beat.
+    const mentah = -medianErrorMs;
+    const clamped = Math.max(minOffset, Math.min(maksOffset, mentah));
+    const offsetDisarankanMs = Math.round(clamped / step) * step;
+
+    return {
+      ok: true,
+      medianErrorMs,
+      offsetDisarankanMs: Object.is(offsetDisarankanMs, -0) ? 0 : offsetDisarankanMs,
+      jumlahValid: valid.length
+    };
+  }
+
+  // Hit sound sintetik opsional via Web Audio (tanpa fetch lokal; default volume 0 / Off).
+  function buatHitSound() {
+    let ctxAudio = null;
+
+    function mainkan(volumePersen, hasil) {
+      if (!Number.isFinite(volumePersen) || volumePersen <= 0) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!ctxAudio) ctxAudio = new AudioCtx();
+        if (ctxAudio.state === "suspended" && typeof ctxAudio.resume === "function") {
+          ctxAudio.resume().catch(() => {});
+        }
+        const sekarang = ctxAudio.currentTime;
+        const osc = ctxAudio.createOscillator();
+        const gain = ctxAudio.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(hasil === "perfect" ? 880 : 620, sekarang);
+        const vol = Math.max(0, Math.min(1, volumePersen / 100)) * 0.16;
+        gain.gain.setValueAtTime(vol, sekarang);
+        gain.gain.exponentialRampToValueAtTime(0.0001, sekarang + 0.032);
+        osc.connect(gain);
+        gain.connect(ctxAudio.destination);
+        osc.start(sekarang);
+        osc.stop(sekarang + 0.035);
+      } catch {
+        // Abaikan bila peramban menolak Web Audio.
+      }
+    }
+
+    function hancurkan() {
+      if (ctxAudio && typeof ctxAudio.close === "function") {
+        try { ctxAudio.close().catch(() => {}); } catch {}
+      }
+      ctxAudio = null;
+    }
+
+    return { mainkan, hancurkan };
+  }
+
   function buatAudio(src, callbacks = {}) {
     const audio = new Audio();
     audio.preload = "auto";
@@ -335,6 +431,11 @@
       return mulaiDariGesture();
     }
 
+    function aturVolume(persen) {
+      if (hancur || !Number.isFinite(persen)) return;
+      audio.volume = Math.max(0, Math.min(1, persen / 100));
+    }
+
     function sedangBerjalan() {
       return !hancur && !sedangPreUnlock && !audio.paused && !audio.ended && !menungguBuffer && statusAudio === "playing";
     }
@@ -372,6 +473,7 @@
       lanjutDariGesture,
       jeda,
       aturWaktuDetik,
+      aturVolume,
       waktuLaguMs,
       petakanWaktuEvent,
       durasiMs,
@@ -506,5 +608,12 @@
     return { lepas, lepasSemuaLane };
   }
 
-  GAME.RhythmAdapter = { normalisasiWaktuEvent, buatAudio, pasangInput };
+  GAME.RhythmAdapter = {
+    normalisasiWaktuEvent,
+    labelTombol,
+    hitungOffsetKalibrasi,
+    buatHitSound,
+    buatAudio,
+    pasangInput
+  };
 })();

@@ -1,9 +1,8 @@
-// Skin rhythm game terpisah: 1 Canvas 2D untuk playfield + DOM/CSS aksesibel untuk HUD dan kontrol.
+// Skin rhythm game terpisah (M18): 1 Canvas 2D playfield + unified handheld receptor/touch zone + DOM HUD & Settings.
 (function () {
   "use strict";
 
-  const { config, RhythmEngine, RhythmRenderer, RhythmAdapter } = GAME;
-  const LABEL_LANE = ["D", "F", "J", "K"];
+  const { config, RhythmEngine, RhythmRenderer, RhythmAdapter, Penyimpanan } = GAME;
   const LABEL_JUDGMENT = { perfect: "PERFECT", good: "GOOD", miss: "MISS", ghost: "GHOST" };
   const SEGMEN_DEV = [
     { label: "0:00", detik: 0 },
@@ -19,8 +18,13 @@
     return el;
   }
 
+  function formatSkor(skor) {
+    return String(Math.max(0, Math.round(skor))).padStart(6, "0");
+  }
+
   function buatSkin() {
     let wadah = null;
+    let bingkaiEl = null;
     let akar = null;
     let handlers = {};
     let opsiSesi = {};
@@ -28,6 +32,7 @@
     let state = null;
     let renderer = null;
     let audio = null;
+    let hitSound = null;
     let input = null;
     let resizeObserver = null;
     let onWindowResize = null;
@@ -36,19 +41,23 @@
 
     let rafId = 0;
     let timerCountdown = 0;
-    let sesiToken = 0; // Generation token untuk mencegah race condition promise/timer/RAF/event sesi lama.
+    let timerFeedback = 0;
+    let sesiToken = 0;
     let sudahKomit = false;
     let musikPernahMulai = false;
-    let faseLokal = "siap"; // siap | loading | hitung_mundur | bermain | jeda | buffering | selesai | abandoned | gagal_teknis | disposed
+    let faseLokal = "siap";
     let stageAktif = config.prolog.urutanStage[0];
+    let pref = null;
     let offsetMs = config.rhythm.offsetDefaultMs;
     let mulaiSegmenDetik = 0;
     let posisiJedaDetik = 0;
+    let ukuranTerakhir = { w: 0, h: 0 };
 
     // Cache nilai HUD agar DOM hanya diperbarui saat nilai berubah, bukan setiap frame.
     let cacheHud = {};
-    let elStage, elSkor, elCombo, elAkurasi, elTombolPause, elFeedback;
-    let elArena, elCanvas, elOverlay, tombolPads = [];
+    let elStage, elSkor, elComboAngka, elComboWadah, elAkurasi;
+    let elTombolPause, elTombolSetting, elFeedback, elFeedbackTeks, elFeedbackDelta;
+    let elProgresIsi, elArena, elCanvas, elPadsWrap, elOverlay, tombolPads = [];
 
     function bersihkanTimerDanRaf() {
       if (rafId) {
@@ -61,10 +70,135 @@
       }
     }
 
+    function bersihkanFeedback() {
+      if (timerFeedback) {
+        clearTimeout(timerFeedback);
+        timerFeedback = 0;
+      }
+      if (elFeedback) {
+        elFeedback.classList.remove("tampil");
+        delete elFeedback.dataset.hasil;
+      }
+      if (elFeedbackTeks) elFeedbackTeks.textContent = "";
+      if (elFeedbackDelta) elFeedbackDelta.textContent = "";
+    }
+
     function bersihkanAudio() {
       if (audio) {
         audio.hancurkan();
         audio = null;
+      }
+    }
+
+    function bacaPreferensiAman() {
+      return Penyimpanan?.bacaPreferensi ? Penyimpanan.bacaPreferensi() : {
+        approachMs: config.rhythm.approachDefaultMs ?? 1100,
+        posisiReceptor: "standar",
+        offsetMs: config.rhythm.offsetDefaultMs ?? 0,
+        volumeMusik: 100,
+        volumeHit: 0,
+        efekVisual: "low",
+        tampilEarlyLate: true,
+        getaran: false,
+        lebarDesktop: "standar",
+        tombolLane: [...config.rhythm.tombolLane]
+      };
+    }
+
+    function terapkanKelasBingkai() {
+      if (!bingkaiEl) return;
+      bingkaiEl.classList.add("mode-rhythm");
+      bingkaiEl.classList.toggle("mode-rhythm-lebar", pref?.lebarDesktop === "lebar");
+    }
+
+    function pasangInputDenganPreferensi() {
+      if (input) {
+        input.lepas();
+        input = null;
+      }
+      const tombolKode = pref?.tombolLane ?? config.rhythm.tombolLane;
+      tombolPads.forEach((btn, lane) => {
+        const lbl = RhythmAdapter.labelTombol(tombolKode[lane]);
+        btn.textContent = lbl;
+        btn.setAttribute("aria-label", "Lane " + (lane + 1) + " tombol " + lbl);
+      });
+
+      input = RhythmAdapter.pasangInput({
+        tombolLane: tombolPads,
+        tombolKode,
+        onTekan: (lane, _sumber, eventTimeStamp) => {
+          if (renderer) renderer.setLaneAktif(lane, true);
+          if (tombolPads[lane]) tombolPads[lane].classList.add("aktif");
+          if (faseLokal !== "bermain" || !audio || !audio.sedangBerjalan()) return;
+
+          const peta = audio.petakanWaktuEvent(eventTimeStamp);
+          const res = RhythmEngine.tekanLane(state, lane, peta.songTimeMs, {
+            waktuLaguMs: peta.waktuLaguSekarangMs
+          });
+          if (res.kena) {
+            renderer.catatEfek(lane, res.hasil, performance.now());
+            if (pref.volumeHit > 0 && hitSound) hitSound.mainkan(pref.volumeHit, res.hasil);
+            if (pref.getaran && typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+              try { navigator.vibrate(8); } catch {}
+            }
+            perbaruiHud();
+          } else if (res.ghost) {
+            renderer.catatEfek(lane, "ghost", performance.now());
+            perbaruiHud();
+          } else if (res.missBaru && res.missBaru.length > 0) {
+            perbaruiHud();
+          }
+        },
+        onLepas: (lane) => {
+          if (renderer) renderer.setLaneAktif(lane, false);
+          if (tombolPads[lane]) tombolPads[lane].classList.remove("aktif");
+        },
+        onPause: () => {
+          if (GAME.PengaturanUI?.sedangTerbuka?.()) return;
+          jedaPermainan("tombol");
+        },
+        onGangguanFokus: (sebab) => jedaPermainan(sebab)
+      });
+    }
+
+    function terapkanPreferensiAman(prefBaru, bolehTerapkanGeometri) {
+      pref = prefBaru;
+      offsetMs = Number.isFinite(opsiSesi.offsetMs) ? opsiSesi.offsetMs : pref.offsetMs;
+      terapkanKelasBingkai();
+      if (audio) audio.aturVolume(pref.volumeMusik);
+      if (renderer) {
+        renderer.aturEfekVisual(pref.efekVisual);
+        if (bolehTerapkanGeometri) {
+          renderer.aturApproachMs(pref.approachMs);
+        }
+      }
+      if (state && bolehTerapkanGeometri) {
+        RhythmEngine.aturOffset(state, offsetMs);
+      }
+      if (bolehTerapkanGeometri) {
+        pasangInputDenganPreferensi();
+        sesuaikanCanvas(false);
+      }
+    }
+
+    function bukaPengaturan() {
+      if (!GAME.PengaturanUI) return;
+      const aman = faseLokal === "siap" || faseLokal === "jeda";
+      GAME.PengaturanUI.buka(bingkaiEl || document.querySelector("#app"), {
+        kunciRemap: !aman,
+        onUbah: (prefBaru) => terapkanPreferensiAman(prefBaru, aman),
+        onTutup: (prefAkhir) => terapkanPreferensiAman(prefAkhir, aman)
+      });
+    }
+
+    function perbaruiProgresLagu(waktuMs) {
+      if (!elProgresIsi || !state) return;
+      const durasi = (audio && audio.durasiMs() > 0) ? audio.durasiMs() : (state.durasiMs || 151200);
+      const rasio = Math.max(0, Math.min(1, Math.max(0, waktuMs) / durasi));
+      const persenBulat = Math.round(rasio * 200) / 200; // update tiap 0.5% agar ringan
+      if (cacheHud.progres !== persenBulat) {
+        cacheHud.progres = persenBulat;
+        elProgresIsi.style.transform = "scaleX(" + persenBulat + ")";
       }
     }
 
@@ -75,13 +209,20 @@
         elStage.textContent = hud.stage;
         cacheHud.stage = hud.stage;
       }
-      if (paksa || cacheHud.skor !== hud.skor) {
-        elSkor.textContent = String(hud.skor);
-        cacheHud.skor = hud.skor;
+      const teksSkor = formatSkor(hud.skor);
+      if (paksa || cacheHud.skor !== teksSkor) {
+        elSkor.textContent = teksSkor;
+        cacheHud.skor = teksSkor;
       }
       if (paksa || cacheHud.combo !== hud.combo) {
-        elCombo.textContent = hud.combo > 0 ? hud.combo + "x" : "0x";
         cacheHud.combo = hud.combo;
+        if (hud.combo >= 2) {
+          elComboAngka.textContent = String(hud.combo);
+          elComboWadah.hidden = false;
+        } else {
+          elComboAngka.textContent = "";
+          elComboWadah.hidden = true;
+        }
       }
       const teksAkurasi = hud.akurasiLive === null ? "—" : hud.akurasiLive.toFixed(1) + "%";
       if (paksa || cacheHud.akurasi !== teksAkurasi) {
@@ -93,17 +234,34 @@
       if (paksa || cacheHud.judgment !== idJ) {
         cacheHud.judgment = idJ;
         if (j) {
-          elFeedback.textContent = LABEL_JUDGMENT[j.hasil] || "";
+          elFeedbackTeks.textContent = LABEL_JUDGMENT[j.hasil] || "";
+          if (pref?.tampilEarlyLate && (j.hasil === "perfect" || j.hasil === "good") && Number.isFinite(j.selisihMs) && Math.abs(j.selisihMs) >= 8) {
+            const msBulat = Math.round(j.selisihMs);
+            elFeedbackDelta.textContent = (msBulat > 0 ? "+" : "") + msBulat + " ms";
+          } else {
+            elFeedbackDelta.textContent = "";
+          }
           elFeedback.dataset.hasil = j.hasil;
+          elFeedback.classList.add("tampil");
+          if (timerFeedback) clearTimeout(timerFeedback);
+          // Fade ~450 ms agar Miss dan judgment tidak terus membekas menutupi note.
+          timerFeedback = setTimeout(() => {
+            timerFeedback = 0;
+            if (elFeedback) elFeedback.classList.remove("tampil");
+          }, 450);
         } else {
-          elFeedback.textContent = "";
-          delete elFeedback.dataset.hasil;
+          bersihkanFeedback();
         }
       }
       const bolehPause = faseLokal === "bermain" || faseLokal === "hitung_mundur" || faseLokal === "buffering";
       if (paksa || cacheHud.bolehPause !== bolehPause) {
         elTombolPause.disabled = !bolehPause;
         cacheHud.bolehPause = bolehPause;
+      }
+      const bolehSetting = faseLokal === "siap" || faseLokal === "jeda";
+      if (paksa || cacheHud.bolehSetting !== bolehSetting) {
+        elTombolSetting.disabled = !bolehSetting;
+        cacheHud.bolehSetting = bolehSetting;
       }
     }
 
@@ -117,10 +275,10 @@
       elOverlay.hidden = true;
     }
 
-    // Recovery teknis gratis HANYA terbuka pada error teknis nyata (bukan menu Pause biasa).
     function tampilkanFallbackTeknis(pesan, jenisError) {
       const token = ++sesiToken;
       bersihkanTimerDanRaf();
+      bersihkanFeedback();
       if (audio) audio.jeda();
       if (input) input.lepasSemuaLane();
       faseLokal = "gagal_teknis";
@@ -171,12 +329,15 @@
       const token = sesiToken;
       faseLokal = "siap";
       if (state) state.status = "siap";
+      bersihkanFeedback();
+      perbaruiProgresLagu(mulaiSegmenDetik * 1000);
       perbaruiHud(true);
 
       const kartu = buatElemen("div", "rhythm-kartu");
+      const labelTombolTeks = (pref?.tombolLane ?? config.rhythm.tombolLane).map(RhythmAdapter.labelTombol).join(" / ");
       kartu.append(
         buatElemen("h2", "rhythm-judul", stageAktif),
-        buatElemen("p", "rhythm-teks", state.jumlahNot + " not · Tombol D / F / J / K atau ketuk lane.")
+        buatElemen("p", "rhythm-teks", state.jumlahNot + " not · Ketuk zona receptor atau tombol " + labelTombolTeks + ".")
       );
 
       if (opsiSesi.modeDev) {
@@ -188,32 +349,6 @@
           pilihStage.append(btn);
         }
         kartu.append(pilihStage);
-
-        const barisOffset = buatElemen("div", "rhythm-dev-baris");
-        const labelOffset = buatElemen("span", "rhythm-dev-label", "Offset: " + (offsetMs > 0 ? "+" : "") + offsetMs + " ms");
-        const btnKurang = buatElemen("button", "rhythm-chip", "-10");
-        btnKurang.type = "button";
-        btnKurang.addEventListener("click", () => {
-          offsetMs = Math.max(-200, offsetMs - 10);
-          RhythmEngine.aturOffset(state, offsetMs);
-          labelOffset.textContent = "Offset: " + (offsetMs > 0 ? "+" : "") + offsetMs + " ms";
-        });
-        const btnReset = buatElemen("button", "rhythm-chip", "0");
-        btnReset.type = "button";
-        btnReset.addEventListener("click", () => {
-          offsetMs = config.rhythm.offsetDefaultMs;
-          RhythmEngine.aturOffset(state, offsetMs);
-          labelOffset.textContent = "Offset: 0 ms";
-        });
-        const btnTambah = buatElemen("button", "rhythm-chip", "+10");
-        btnTambah.type = "button";
-        btnTambah.addEventListener("click", () => {
-          offsetMs = Math.min(200, offsetMs + 10);
-          RhythmEngine.aturOffset(state, offsetMs);
-          labelOffset.textContent = "Offset: " + (offsetMs > 0 ? "+" : "") + offsetMs + " ms";
-        });
-        barisOffset.append(labelOffset, btnKurang, btnReset, btnTambah);
-        kartu.append(barisOffset);
 
         const barisSegmen = buatElemen("div", "rhythm-dev-baris");
         barisSegmen.append(buatElemen("span", "rhythm-dev-label", "Segmen:"));
@@ -238,6 +373,11 @@
         mulaiDenganCountdown(mulaiSegmenDetik, false);
       });
       aksi.append(btnMulai);
+
+      const btnAtur = buatElemen("button", "rhythm-btn", "Pengaturan");
+      btnAtur.type = "button";
+      btnAtur.addEventListener("click", bukaPengaturan);
+      aksi.append(btnAtur);
 
       if (handlers.onBatalSebelumMulai || handlers.onKeluarTeknis) {
         const btnKembali = buatElemen("button", "rhythm-btn", "Kembali");
@@ -264,7 +404,6 @@
           rafId = 0;
           return;
         }
-        // Saat audio tidak maju (paused/buffering), chart tidak maju.
         if (audio && audio.sedangBerjalan()) {
           if (faseLokal === "buffering") {
             faseLokal = "bermain";
@@ -278,6 +417,7 @@
             for (const m of missBaru) renderer.catatEfek(m.lane, "miss", nowMs);
             perbaruiHud();
           }
+          perbaruiProgresLagu(waktuMs);
         }
         renderer.gambar(state, state.waktuLaguMs, nowMs);
         rafId = requestAnimationFrame(tick);
@@ -292,6 +432,7 @@
       state.status = "bermain";
       perbaruiHud(true);
 
+      audio.aturVolume(pref.volumeMusik);
       audio.mulaiDariGesture(detikTarget).then((ok) => {
         if (!ok || token !== sesiToken || faseLokal !== "bermain" || !audio || !audio.sedangBerjalan()) return;
         musikPernahMulai = true;
@@ -307,6 +448,8 @@
 
       const token = ++sesiToken;
       bersihkanTimerDanRaf();
+      // Pastikan preferensi terbaru diterapkan pada titik state aman sebelum mulai/resume.
+      terapkanPreferensiAman(bacaPreferensiAman(), true);
       faseLokal = "loading";
       state.status = "loading";
       perbaruiHud(true);
@@ -341,12 +484,11 @@
           }
         });
       }
+      audio.aturVolume(pref.volumeMusik);
 
-      // Siapkan audio dari gesture dalam kondisi muted (tanpa fragmen suara bocor) sebelum countdown 3-2-1.
       audio.preUnlockDariGesture(detikTarget).then((unlock) => {
         if (!unlock.ok || token !== sesiToken) return;
 
-        // Jika mulai di tengah lagu (mode dev), lewati note sebelum detikTarget agar tidak langsung miss.
         if (!sedangResume && detikTarget > 0 && state.terjawab === 0) {
           const targetMs = detikTarget * 1000 + state.offsetMs;
           while (state.kursorMiss < state.notes.length && state.notes[state.kursorMiss].timeMs < targetMs - state.windowMs.good) {
@@ -368,7 +510,6 @@
         const angka = buatElemen("p", "rhythm-countdown", String(jumlahHitungan));
         tampilkanOverlay([angka]);
 
-        // Pre-roll visual negatif (hanya sebelum audio mulai dari 0) agar note pertama masuk mulus tanpa teleport.
         function renderPreRoll(nowMs) {
           if (token !== sesiToken || faseLokal !== "hitung_mundur") {
             rafId = 0;
@@ -402,6 +543,7 @@
       sudahKomit = true;
       ++sesiToken;
       bersihkanTimerDanRaf();
+      bersihkanFeedback();
       if (audio) audio.jeda();
       if (input) input.lepasSemuaLane();
       faseLokal = "abandoned";
@@ -438,9 +580,11 @@
       perbaruiHud(true);
 
       const kartu = buatElemen("div", "rhythm-kartu");
-      const pesan = sebab === "hidden" || sebab === "blur"
-        ? "Permainan dijeda sementara karena fokus berpindah."
-        : "Permainan dijeda.";
+      const pesan = sebab === "orientasi"
+        ? "Permainan dijeda karena ukuran atau orientasi layar berubah."
+        : (sebab === "hidden" || sebab === "blur"
+          ? "Permainan dijeda sementara karena fokus berpindah."
+          : "Permainan dijeda.");
       kartu.append(
         buatElemen("h2", "rhythm-judul", "Jeda"),
         buatElemen("p", "rhythm-teks", pesan)
@@ -456,7 +600,11 @@
       });
       aksi.append(btnLanjut);
 
-      // Setelah musik berjalan, ulang/berhenti sukarela adalah abandoned attempt (bukan recovery teknis gratis).
+      const btnAtur = buatElemen("button", "rhythm-btn", "Pengaturan");
+      btnAtur.type = "button";
+      btnAtur.addEventListener("click", bukaPengaturan);
+      aksi.append(btnAtur);
+
       if (musikPernahMulai) {
         const btnUlang = buatElemen("button", "rhythm-btn", "Ulang Lagu");
         btnUlang.type = "button";
@@ -494,11 +642,13 @@
       sudahKomit = true;
       ++sesiToken;
       bersihkanTimerDanRaf();
+      bersihkanFeedback();
       if (audio) audio.jeda();
       if (input) input.lepasSemuaLane();
       faseLokal = "selesai";
 
       const hasil = RhythmEngine.selesaikanLagu(state, durasiAktualMs);
+      perbaruiProgresLagu(hasil.durasiAktualMs);
       perbaruiHud(true);
 
       if (handlers.onSelesai) {
@@ -506,14 +656,13 @@
         return;
       }
 
-      // Layar hasil mandiri M13/dev (tanpa jam cerita, penalti, atau prediksi bangun).
       const kartu = buatElemen("div", "rhythm-kartu");
       const labelStatus = (hasil.clear ? "Stage Selesai" : "Belum Clear")
         + " · Rank " + hasil.rank
         + (hasil.fullCombo ? " · FC" : "");
       kartu.append(
         buatElemen("h2", "rhythm-judul", labelStatus),
-        buatElemen("p", "rhythm-skor-akhir", String(hasil.skor)),
+        buatElemen("p", "rhythm-skor-akhir", formatSkor(hasil.skor)),
         buatElemen("p", "rhythm-teks", "Akurasi " + hasil.akurasiAkhir.toFixed(1) + "% · Max Combo " + hasil.maxCombo + "x"),
         buatElemen("p", "rhythm-rincian",
           "Perfect " + hasil.perfect + " · Good " + hasil.good + " · Miss " + hasil.miss
@@ -543,7 +692,10 @@
       sudahKomit = false;
       musikPernahMulai = false;
       bersihkanTimerDanRaf();
+      bersihkanFeedback();
       bersihkanAudio();
+      pref = bacaPreferensiAman();
+      offsetMs = Number.isFinite(opsiSesi.offsetMs) ? opsiSesi.offsetMs : pref.offsetMs;
       stageAktif = namaStage || config.prolog.urutanStage[0];
       posisiJedaDetik = mulaiSegmenDetik;
 
@@ -554,78 +706,152 @@
       }
 
       state = RhythmEngine.buat({ stage: stageAktif, offsetMs });
-      if (renderer) renderer.reset();
+      if (renderer) {
+        renderer.reset();
+        renderer.aturApproachMs(pref.approachMs);
+        renderer.aturEfekVisual(pref.efekVisual);
+      }
+      terapkanKelasBingkai();
+      pasangInputDenganPreferensi();
+      sesuaikanCanvas(false);
       cacheHud = {};
       tampilkanLayarSiap();
     }
 
-    function sesuaikanCanvas() {
+    function sesuaikanCanvas(cekPerubahanDisruptif = true) {
       if (!renderer || !elArena) return;
       const rect = elArena.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        renderer.sesuaikanUkuran(rect.width, rect.height, window.devicePixelRatio || 1);
-        if (state && faseLokal !== "bermain" && faseLokal !== "hitung_mundur") {
-          renderer.gambar(state, state.waktuLaguMs, performance.now());
-        }
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const berubahBesar = cekPerubahanDisruptif
+        && ukuranTerakhir.w > 0
+        && (Math.abs(rect.width - ukuranTerakhir.w) > 40 || Math.abs(rect.height - ukuranTerakhir.h) > 40);
+      ukuranTerakhir = { w: rect.width, h: rect.height };
+
+      if (berubahBesar && (faseLokal === "bermain" || faseLokal === "hitung_mundur")) {
+        jedaPermainan("orientasi");
+      }
+
+      const landscape = window.innerWidth > window.innerHeight && window.innerHeight <= 520;
+      const shiftMap = config.rhythm.shiftReceptorPx ?? { atas: -12, standar: 0, bawah: 12 };
+      const shiftPx = shiftMap[pref?.posisiReceptor] ?? 0;
+
+      // Shared geometry: menyelaraskan garis Canvas dan zona receptor DOM (<= 1 CSS px).
+      const geo = renderer.sesuaikanUkuran(rect.width, rect.height, window.devicePixelRatio || 1, {
+        landscape,
+        shiftPx
+      });
+
+      if (elPadsWrap) {
+        elPadsWrap.style.top = geo.padTop + "px";
+        elPadsWrap.style.height = geo.tinggiPad + "px";
+        elPadsWrap.style.setProperty("--atas-pad", geo.atasPadOffset + "px");
+      }
+
+      if (state && faseLokal !== "bermain" && faseLokal !== "hitung_mundur") {
+        renderer.gambar(state, state.waktuLaguMs, performance.now());
       }
     }
 
     function mount(container, opsi = {}) {
       unmount();
       wadah = container;
+      bingkaiEl = container.closest?.(".bingkai-hp") ?? document.querySelector("#app");
       handlers = opsi.handlers ?? opsi;
       opsiSesi = opsi;
+      pref = bacaPreferensiAman();
       stageAktif = opsi.stage ?? config.prolog.urutanStage[0];
-      offsetMs = Number.isFinite(opsi.offsetMs) ? opsi.offsetMs : config.rhythm.offsetDefaultMs;
+      offsetMs = Number.isFinite(opsi.offsetMs) ? opsi.offsetMs : pref.offsetMs;
       mulaiSegmenDetik = Number.isFinite(opsi.mulaiDetik) ? opsi.mulaiDetik : 0;
+      ukuranTerakhir = { w: 0, h: 0 };
+
+      terapkanKelasBingkai();
 
       akar = buatElemen("section", "skin-rhythm");
       akar.setAttribute("aria-label", "Permainan rhythm");
 
-      // HUD DOM aksesibel (tanpa jam cerita / penalti / waktu konser)
+      // Header ringkas: identitas lagu One More Night + stage + Pengaturan + Jeda (tanpa jam cerita / penalti)
       const hud = buatElemen("header", "rhythm-hud");
+      const infoLagu = buatElemen("div", "rhythm-info-lagu");
+      infoLagu.append(buatElemen("span", "rhythm-judul-lagu", config.rhythm.judulLagu || "One More Night"));
       elStage = buatElemen("span", "rhythm-stage", stageAktif);
-      elSkor = buatElemen("strong", "rhythm-skor", "0");
-      elCombo = buatElemen("span", "rhythm-combo", "0x");
-      elAkurasi = buatElemen("span", "rhythm-akurasi", "—");
+      infoLagu.append(elStage);
+
+      const kontrolAtas = buatElemen("div", "rhythm-kontrol-atas");
+      elTombolSetting = buatElemen("button", "rhythm-ikon-btn", "Atur");
+      elTombolSetting.type = "button";
+      elTombolSetting.setAttribute("aria-label", "Buka Pengaturan");
+      elTombolSetting.addEventListener("click", bukaPengaturan);
+
       elTombolPause = buatElemen("button", "rhythm-pause", "Jeda");
       elTombolPause.type = "button";
       elTombolPause.disabled = true;
       elTombolPause.addEventListener("click", () => jedaPermainan("tombol"));
+      kontrolAtas.append(elTombolSetting, elTombolPause);
+      hud.append(infoLagu, kontrolAtas);
 
-      const stat = buatElemen("div", "rhythm-stat");
-      stat.append(elStage, elSkor, elCombo, elAkurasi);
-      hud.append(stat, elTombolPause);
+      // Progress bar lagu tipis (hanya progres lagu 0..100%, bukan countdown konser)
+      const progres = buatElemen("div", "rhythm-progres");
+      progres.setAttribute("aria-hidden", "true");
+      elProgresIsi = buatElemen("div", "rhythm-progres-isi");
+      progres.append(elProgresIsi);
 
-      // Area playfield dengan satu Canvas 2D + overlay DOM
+      // Arena utama: 1 Canvas 2D + Combo besar + Judgment/Early-Late + Unified Receptor/Touch Zone + Score bawah + Overlay
       elArena = buatElemen("div", "rhythm-arena");
       elCanvas = buatElemen("canvas", "rhythm-canvas");
       elCanvas.setAttribute("aria-hidden", "true");
-      elFeedback = buatElemen("p", "rhythm-feedback");
-      elFeedback.setAttribute("aria-live", "off");
-      elOverlay = buatElemen("div", "rhythm-overlay");
-      elArena.append(elCanvas, elFeedback, elOverlay);
 
-      // 4 tombol lane DOM aksesibel (multitouch pointerId + label keyboard D/F/J/K)
-      const padsWrap = buatElemen("div", "rhythm-pads");
+      elComboWadah = buatElemen("div", "rhythm-combo-besar");
+      elComboWadah.hidden = true;
+      elComboWadah.setAttribute("aria-hidden", "true");
+      elComboAngka = buatElemen("strong", "rhythm-combo-angka", "");
+      elComboWadah.append(elComboAngka, buatElemen("span", "rhythm-combo-label", "COMBO"));
+
+      elFeedback = buatElemen("div", "rhythm-feedback");
+      elFeedback.setAttribute("aria-live", "off");
+      elFeedbackTeks = buatElemen("p", "rhythm-feedback-teks", "");
+      elFeedbackDelta = buatElemen("p", "rhythm-feedback-delta", "");
+      elFeedback.append(elFeedbackTeks, elFeedbackDelta);
+
+      // Unified Receptor & DOM Touch Zone (satu zona, tanpa duplikasi baris/label)
+      elPadsWrap = buatElemen("div", "rhythm-pads");
       tombolPads = [];
       for (let lane = 0; lane < config.rhythm.jumlahLane; lane++) {
-        const btn = buatElemen("button", "rhythm-pad", LABEL_LANE[lane] || String(lane + 1));
+        const btn = buatElemen("button", "rhythm-pad", "");
         btn.type = "button";
         btn.dataset.lane = String(lane);
-        btn.setAttribute("aria-label", "Lane " + (lane + 1) + " tombol " + (LABEL_LANE[lane] || lane + 1));
-        padsWrap.append(btn);
+        elPadsWrap.append(btn);
         tombolPads.push(btn);
       }
 
-      akar.append(hud, elArena, padsWrap);
+      // Bar score & live accuracy ringkas di ruang bawah aman
+      const bawah = buatElemen("div", "rhythm-bawah");
+      const wrapSkor = buatElemen("div", "rhythm-bawah-item");
+      wrapSkor.append(buatElemen("span", "rhythm-bawah-label", "SCORE"));
+      elSkor = buatElemen("strong", "rhythm-skor", "000000");
+      wrapSkor.append(elSkor);
+
+      const wrapAcc = buatElemen("div", "rhythm-bawah-item rhythm-bawah-kanan");
+      wrapAcc.append(buatElemen("span", "rhythm-bawah-label", "ACC"));
+      elAkurasi = buatElemen("strong", "rhythm-akurasi", "—");
+      wrapAcc.append(elAkurasi);
+      bawah.append(wrapSkor, wrapAcc);
+
+      elOverlay = buatElemen("div", "rhythm-overlay");
+      elArena.append(elCanvas, elComboWadah, elFeedback, elPadsWrap, bawah, elOverlay);
+
+      akar.append(hud, progres, elArena);
       wadah.replaceChildren(akar);
+
+      hitSound = RhythmAdapter.buatHitSound();
 
       mediaMotion = typeof window.matchMedia === "function"
         ? window.matchMedia("(prefers-reduced-motion: reduce)")
         : null;
       const hasilRenderer = RhythmRenderer.buat(elCanvas, {
-        reducedMotion: Boolean(mediaMotion?.matches)
+        reducedMotion: Boolean(mediaMotion?.matches),
+        approachMs: pref.approachMs,
+        efekVisual: pref.efekVisual
       });
 
       if (!hasilRenderer.ok) {
@@ -641,48 +867,17 @@
       }
 
       if (typeof ResizeObserver === "function") {
-        resizeObserver = new ResizeObserver(() => sesuaikanCanvas());
+        resizeObserver = new ResizeObserver(() => sesuaikanCanvas(true));
         resizeObserver.observe(elArena);
       }
-      onWindowResize = () => sesuaikanCanvas();
+      onWindowResize = () => sesuaikanCanvas(true);
       window.addEventListener("resize", onWindowResize);
 
-      input = RhythmAdapter.pasangInput({
-        tombolLane: tombolPads,
-        onTekan: (lane, _sumber, eventTimeStamp) => {
-          if (renderer) renderer.setLaneAktif(lane, true);
-          if (tombolPads[lane]) tombolPads[lane].classList.add("aktif");
-          // Tidak menilai input atau ghost saat countdown, jeda, buffering, recovery, atau sesi berakhir.
-          if (faseLokal !== "bermain" || !audio || !audio.sedangBerjalan()) return;
-
-          const peta = audio.petakanWaktuEvent(eventTimeStamp);
-          const res = RhythmEngine.tekanLane(state, lane, peta.songTimeMs, {
-            waktuLaguMs: peta.waktuLaguSekarangMs
-          });
-          if (res.kena) {
-            renderer.catatEfek(lane, res.hasil, performance.now());
-            perbaruiHud();
-          } else if (res.ghost) {
-            renderer.catatEfek(lane, "ghost", performance.now());
-            perbaruiHud();
-          } else if (res.missBaru && res.missBaru.length > 0) {
-            perbaruiHud();
-          }
-        },
-        onLepas: (lane) => {
-          if (renderer) renderer.setLaneAktif(lane, false);
-          if (tombolPads[lane]) tombolPads[lane].classList.remove("aktif");
-        },
-        onPause: () => jedaPermainan("tombol"),
-        onGangguanFokus: (sebab) => jedaPermainan(sebab)
-      });
-
-      sesuaikanCanvas();
       siapkanStage(stageAktif);
     }
 
     function render() {
-      sesuaikanCanvas();
+      sesuaikanCanvas(false);
       perbaruiHud(true);
     }
 
@@ -691,7 +886,12 @@
       faseLokal = "disposed";
       if (state) state.status = "disposed";
       bersihkanTimerDanRaf();
+      bersihkanFeedback();
       bersihkanAudio();
+      if (hitSound) {
+        hitSound.hancurkan();
+        hitSound = null;
+      }
       if (input) {
         input.lepas();
         input = null;
@@ -708,6 +908,9 @@
         mediaMotion.removeEventListener("change", onMotionChange);
         onMotionChange = null;
       }
+      if (bingkaiEl) {
+        bingkaiEl.classList.remove("mode-rhythm", "mode-rhythm-lebar");
+      }
       mediaMotion = null;
       renderer = null;
       state = null;
@@ -718,6 +921,7 @@
       }
       akar = null;
       wadah = null;
+      bingkaiEl = null;
     }
 
     return { mount, render, unmount, state: () => state };

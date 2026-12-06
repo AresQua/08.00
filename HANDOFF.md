@@ -2,12 +2,11 @@
 
 ## Status terakhir
 
-- **M17 (V1.1.1 — Rhythm Core Correction)** selesai dan lulus seluruh permanent regression tests (`node tools/cek-rhythm-core.js`) serta kedua checker lama (`node tools/cek-data.js` 0 peringatan, `node tools/cek-chart-draft.js` 0 kesalahan struktur).
-- Kontrak `SPEC.md` dan `TASKS.md` root telah disinkronkan (M17–M21). Parameter baru (`bobotGhost: 0.25`, `missGraceMs: 50`, `countdownDetik: 3`, `countdownLangkahMs: 1000`, `timeoutBufferingMs: 8000`, `ambangRank`) terpusat di `data/config.js`.
-- `js/rhythm-engine.js` memisahkan `akurasiLive` (`null`/tampil `"—"` saat awal, hanya untuk HUD) dan `akurasiAkhir` (`(P + 0.5G)/(N + 0.25X) * 100` untuk clear/prolog/Encore/abandoned), menambahkan ghost tap (combo break, hanya aktif saat bermain dalam `[firstNote - 100, lastNote + 100]`, 0 ghost di seluruh state non-playing), miss finalization grace `50 ms` tanpa memperluas window `±45/±100 ms`, `tentukanRank` & `fullCombo` presentasi, serta `batalkanLagu` (`outcome: "abandoned"`).
-- `js/prolog.js` mendukung `outcome: "completed" | "abandoned"` secara kompatibel mundur (payload legacy = `"completed"`), memastikan `abandoned` menghabiskan 1 attempt (+30 menit), tidak pernah clear/advance/unlock Encore, tidak menambah penalti Extreme `+10`, dan retry accounting tanpa double counting.
-- `js/rhythm-adapter.js`, `js/rhythm-renderer.js`, `js/skin/skin-rhythm.js`, dan `js/skin/skin-prolog.js` kini memakai state machine + generation token, normalisasi `event.timeStamp` + anchor media aktif, pre-unlock muted + pre-roll visual negatif `3-2-1`, `waiting` freeze + timeout recoverable vs `stalled` non-blocking, dedup input `0 → 1`, serta pemisahan tegas antara Pause sukarela (`abandoned`) dan Recovery Teknis (hanya error nyata).
-- Versi menu tetap `V1.1` (belum diubah ke `V1.1.1`). Menunggu review & persetujuan pemilik sebelum melanjutkan ke **M18**.
+- **M18 (V1.1.1 — Rhythm UI & Game Feel)** selesai dan lulus seluruh permanent regression tests (`node tools/cek-rhythm-ui.js`, `node tools/cek-rhythm-core.js`) serta kedua checker lama (`node tools/cek-data.js` 0 peringatan, `node tools/cek-chart-draft.js` 0 kesalahan struktur), plus verifikasi visual Chromium (7 tangkapan layar, 0 error console).
+- Receptor dan zona sentuh DOM kini terpadu di atas geometri bersama `RhythmRenderer.hitungGeometriPlayfield` (`<= 1 CSS px` terhadap garis judgment Canvas 2D), dengan preset posisi receptor (`Atas -12 px`, `Standar 0 px`, `Bawah +12 px`) yang terpusat di `data/config.js` agar mudah diperluas pasca playtest fisik.
+- Visual playfield diperbarui ke identitas navy + note rounded turquoise (`#39C5BB`) / pink (`#FF8FB8`) dengan highlight atas, konektor chord horizontal, progress bar lagu `3 px`, identitas `"One More Night"`, combo besar non-blocking, judgment fade `~450 ms` + Early/Late opsional, serta fixed-size object pool untuk efek hit (tanpa `shadowBlur`). Tidak ada penalti retry atau jam bangun di HUD rhythm.
+- Dialog **Pengaturan & Kalibrasi** (`js/ui-pengaturan.js`) tersedia tanpa syarat unlock Encore (dari Menu Utama, Ready/Pause Rhythm, dan Encore Mode), mencakup Approach Time (`500–1800 ms`, default `1100 ms`, preset cepat `550 ms` + preview non-ranked), Posisi Receptor, Timing Offset (`-200..+200 ms` + wizard kalibrasi median `4` pemanasan + `12` tap), Volume Musik, Hit Sound opsional (default `0`), Efek Visual (`Off`/`Low`/`Full`), Early/Late, Getaran opsional, Lebar Desktop (`390`/`520 px`), Remap Keyboard 4 tombol unik, dan Reset Default. Timer Hidden Skip `15` detik berhenti selama Pengaturan/Kalibrasi terbuka.
+- Preferensi disimpan secara kompatibel mundur di `js/penyimpanan.js` (`preferensiVersi: 1`). Versi menu tetap `V1.1`. Menunggu review & persetujuan pemilik sebelum melanjutkan ke **M19**.
 
 ## Keputusan yang sudah final
 
@@ -288,6 +287,25 @@ Seluruh uji M17 tersimpan permanen di `tools/cek-rhythm-core.js` dan dijalankan 
 3. `node tools/cek-chart-draft.js`: `Normal: 358 note (0 chord)`, `Hard: 657 note (0 chord)`, `Extreme: 972 note (32 chord)`, `0 kesalahan struktur. Belum playtest.`
 4. **Keterbatasan jujur (belum diuji di sesi ini):** Uji audio browser nyata (`file://` Windows, Android Chrome, iOS Safari) dan playtest fisik langsung pada pre-roll countdown & buffering nyata belum dilakukan oleh agen; seluruh uji lifecycle audio pada M17 menggunakan mock `Audio` deterministik di Node VM.
 
+## Uji M18
+
+Seluruh uji terotomasi M18 tersimpan permanen di `tools/cek-rhythm-ui.js` dan dijalankan bersama regression suite M17 serta kedua checker lama (Node.js `v26.13.1`):
+1. `node tools/cek-rhythm-ui.js` — seluruh 6 grup lulus (`SEMUA ACCEPTANCE TESTS M18 LULUS.`):
+   - **PASS 1 (Shared Geometry 7 Viewport × 3 Posisi Receptor = 21/21):** selisih pusat receptor DOM vs garis judgment Canvas `<= 1 CSS px` pada `320×568`, `360×640`, `375×667`, `390×844`, `412×915`, `667×375`, dan `1280×800`, serta seluruh pad sentuh `>= 44×44 CSS px`.
+   - **PASS 2 (Scroll Speed Independence):** mengubah `approachMs` (`500`, `550` preset cepat, `1100` default, `1800`) hanya mengubah koordinat Y visual note dan tidak mengubah `timeMs` chart, window judgment `±45/±100 ms`, skor, maupun akurasi.
+   - **PASS 3 (Timing Offset ± & Kalibrasi Median):** arah positif (`+40 ms`) dan negatif (`-40 ms`) bekerja sesuai konvensi `waktuEfektifMs = songTimeMs + offsetMs`; `hitungOffsetKalibrasi` membuang `4` tap pemanasan, membutuhkan minimal `12` tap terukur, memakai median tahan outlier, dan melakukan clamp ke `-200..+200 ms`.
+   - **PASS 4 (Preferensi, Migrasi Legacy, & Remap):** data penyimpanan V1.0/M15 lama bermigrasi mulus tanpa menghapus `ending`/`seedTerakhir`/`encoreTerbuka`; nilai di luar batas di-clamp; remap menolak duplikat & tombol terlarang (`Escape`, `Tab`, `Enter`, `Space`, dll.); aman saat `localStorage` ditolak (`SecurityError`).
+   - **PASS 5 (Hidden Skip Pause & Non-Ranked Isolation):** `PrologSkin.buatTimerSkip` menjeda hitungan `15` detik selama `PengaturanUI` terbuka (`setJedaEksternal(true)`) lalu melanjutkannya setelah ditutup; preview & kalibrasi tidak memicu commit attempt/cerita/Encore.
+   - **PASS 6 (Integritas Skrip & Regresi):** seluruh 25 skrip `index.html` valid sintaks, `0` penggunaan `fetch()`, label versi menu tetap `V1.1`.
+2. `node tools/cek-rhythm-core.js` — seluruh 7 grup lulus (`SEMUA ACCEPTANCE TESTS M17 LULUS.`).
+3. `node tools/cek-data.js` — `OK`, `37` aksi, `0` peringatan, jalur sempurna `53 menit -> selesai 7:53`.
+4. `node tools/cek-chart-draft.js` — `Normal: 358 note (0 chord)`, `Hard: 657 note (0 chord)`, `Extreme: 972 note (32 chord)`, `0 kesalahan struktur. Belum playtest.`
+5. **Verifikasi visual aktual di Chromium (`http://127.0.0.1:4173`, `0` error console):**
+   - 7 tangkapan layar diverifikasi: Ready (`390×844`), Gameplay (`390×844`), Settings (`390×844`), Pause (`390×844`, tanpa `Ulang Teknis`), Result (`390×844`), layar sempit (`320×568`, pad `75×77 px`, `0` overflow), dan landscape (`667×375`, bingkai rhythm melebar hingga `640 px`, pad `155×64 px`, overlay dapat di-scroll).
+6. **Keterbatasan jujur (belum diuji di sesi ini, dicatat untuk QA M21):**
+   - Kenyamanan genggaman dua ibu jari di ponsel fisik, kecukupan rentang preset receptor `±12 px`, serta benchmark FPS nyata pada perangkat kelas bawah belum diuji secara fisik.
+   - Pengujian stale DOM audio event ketika generasi playback baru sudah aktif serta audio browser nyata lintas perangkat (`file://` Windows, Android Chrome, iOS Safari) dicatat ke daftar QA **M21**.
+
 ## Masalah terbuka
 
 - Koleksi berbasis penyimpanan browser. Jika akses ditolak, koleksi hanya tersedia selama halaman terbuka.
@@ -315,7 +333,7 @@ Seluruh uji M17 tersimpan permanen di `tools/cek-rhythm-core.js` dan dijalankan 
 
 ## Berikutnya
 
-- **M18 — Rhythm UI & Game Feel (V1.1.1)** (menunggu review M17 & persetujuan pemilik sebelum mulai).
+- **M19 — Musical Chart Refinement (V1.1.1)** (menunggu review M18 & persetujuan pemilik sebelum mulai).
 
 ## Ide/pertanyaan
 

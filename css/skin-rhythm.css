@@ -1,10 +1,11 @@
-/* Skin rhythm game (V1.1 — The Night Before): DOM HUD/kontrol + 1 Canvas 2D playfield. */
+/* Skin rhythm game (V1.1.1 — M18): Handheld unified receptor, visual Neura 08.00, dan dialog Pengaturan. */
 .skin-rhythm {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr);
   height: 100%;
   min-height: 0;
-  background: #0b1020;
+  overflow: hidden;
+  background: #0e1528;
   color: #eef6ff;
 }
 
@@ -13,69 +14,87 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 6px 10px;
   background: #10172b;
-  border-bottom: 1px solid #243252;
+  border-bottom: 1px solid #2b3a42;
 }
 
-.rhythm-stat {
+.rhythm-info-lagu {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 10px;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
-  font-variant-numeric: tabular-nums;
+}
+
+.rhythm-judul-lagu {
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #eef6ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .rhythm-stage {
-  padding: 2px 8px;
+  flex: 0 0 auto;
+  padding: 2px 7px;
   border-radius: 999px;
-  background: #1d2a49;
-  color: #79f2e6;
-  font-size: 0.75rem;
+  background: #1b2c3d;
+  border: 1px solid rgba(57, 197, 187, 0.45);
+  color: #39c5bb;
+  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
-.rhythm-skor {
-  font-size: 1.05rem;
-  color: #ffffff;
-}
-
-.rhythm-combo {
-  font-size: 0.875rem;
-  color: #ff8dc4;
-  font-weight: 600;
-}
-
-.rhythm-akurasi {
-  font-size: 0.875rem;
-  color: #c8d9ee;
-}
-
-.rhythm-pause {
+.rhythm-kontrol-atas {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   flex: 0 0 auto;
-  padding: 0 12px;
-  border: 1px solid #35476e;
+}
+
+.rhythm-pause,
+.rhythm-ikon-btn {
+  flex: 0 0 auto;
+  padding: 0 10px;
+  border: 1px solid #35475e;
   border-radius: 10px;
-  background: #17213a;
+  background: #18233a;
   color: #eef6ff;
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
 }
 
-.rhythm-pause:disabled {
-  opacity: 0.45;
+.rhythm-pause:disabled,
+.rhythm-ikon-btn:disabled {
+  opacity: 0.4;
   cursor: default;
 }
 
-/* touch-action hanya dibatasi pada area bermain dan tombol lane, bukan global. */
+/* Progress bar lagu tipis (0..100%, bukan countdown konser) */
+.rhythm-progres {
+  height: 3px;
+  background: #1c2740;
+  overflow: hidden;
+}
+
+.rhythm-progres-isi {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #39c5bb, #ff8fb8);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+/* Zona arena: touch-action dibatasi di sini, tidak menonaktifkan zoom browser global. */
 .rhythm-arena {
   position: relative;
-  min-height: 220px;
+  min-height: 200px;
   overflow: hidden;
   touch-action: none;
 }
@@ -86,30 +105,191 @@
   height: 100%;
 }
 
+/* Combo besar di atas tengah, transparan dan non-blocking agar tidak menutupi keterbacaan note. */
+.rhythm-combo-besar {
+  position: absolute;
+  inset-inline: 0;
+  top: 11%;
+  display: grid;
+  justify-items: center;
+  line-height: 1;
+  pointer-events: none;
+  opacity: 0.86;
+}
+
+.rhythm-combo-besar[hidden] {
+  display: none;
+}
+
+.rhythm-combo-angka {
+  font-size: 2.35rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgba(14, 21, 40, 0.85);
+}
+
+.rhythm-combo-label {
+  margin-top: 2px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #9be8e2;
+}
+
+/* Judgment + Early/Late fade ~450 ms */
 .rhythm-feedback {
   position: absolute;
   inset-inline: 0;
-  top: 22%;
-  margin: 0;
-  text-align: center;
-  font-size: 1.15rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
+  top: 28%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
   pointer-events: none;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+  opacity: 0;
+  transition: opacity 140ms ease-out;
 }
 
-.rhythm-feedback[data-hasil="perfect"] { color: #3cf2de; }
-.rhythm-feedback[data-hasil="good"] { color: #ffd166; }
-.rhythm-feedback[data-hasil="miss"] { color: #ff6b7a; }
+.rhythm-feedback.tampil {
+  opacity: 0.96;
+}
 
+.rhythm-feedback-teks,
+.rhythm-feedback-delta {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 8px rgba(8, 12, 24, 0.85);
+}
+
+.rhythm-feedback-teks {
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.rhythm-feedback-delta {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #d6e6f5;
+}
+
+.rhythm-feedback[data-hasil="perfect"] .rhythm-feedback-teks { color: #39c5bb; }
+.rhythm-feedback[data-hasil="good"] .rhythm-feedback-teks { color: #ffd166; }
+.rhythm-feedback[data-hasil="miss"] .rhythm-feedback-teks { color: #ff6b7a; }
+.rhythm-feedback[data-hasil="ghost"] .rhythm-feedback-teks { color: #9ab0cc; }
+
+/* Unified Receptor + DOM Touch Zone (diselaraskan oleh shared geometry dari JS) */
+.rhythm-pads {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 0 4px;
+  touch-action: none;
+}
+
+.rhythm-pad {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  height: 100%;
+  padding: 0 0 10px;
+  border: 1px solid rgba(57, 197, 187, 0.34);
+  border-top: 0;
+  border-radius: 10px;
+  /* Bagian atas di atas garis judgment (14px) transparan agar tidak menutupi note jatuh */
+  background: linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent var(--atas-pad, 14px),
+    rgba(24, 42, 58, 0.62) var(--atas-pad, 14px),
+    rgba(20, 32, 48, 0.82) 100%
+  );
+  color: rgba(232, 245, 255, 0.82);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.rhythm-pad[data-lane="1"],
+.rhythm-pad[data-lane="2"] {
+  border-color: rgba(255, 143, 184, 0.36);
+}
+
+.rhythm-pad.aktif {
+  background: linear-gradient(
+    to bottom,
+    rgba(57, 197, 187, 0.14) 0,
+    rgba(57, 197, 187, 0.45) var(--atas-pad, 14px),
+    rgba(57, 197, 187, 0.28) 100%
+  );
+  border-color: #39c5bb;
+  color: #ffffff;
+}
+
+.rhythm-pad[data-lane="1"].aktif,
+.rhythm-pad[data-lane="2"].aktif {
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 143, 184, 0.14) 0,
+    rgba(255, 143, 184, 0.45) var(--atas-pad, 14px),
+    rgba(255, 143, 184, 0.28) 100%
+  );
+  border-color: #ff8fb8;
+}
+
+/* Score & Live Accuracy ringkas di ruang bawah aman */
+.rhythm-bawah {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.rhythm-bawah-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.rhythm-bawah-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #8fa6c4;
+}
+
+.rhythm-skor {
+  font-size: 1rem;
+  color: #ffffff;
+}
+
+.rhythm-akurasi {
+  font-size: 0.92rem;
+  color: #cde0f5;
+}
+
+/* Overlay Ready / Countdown / Pause / Result (scrollable internal pada layar kecil) */
 .rhythm-overlay {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 16px;
-  background: rgba(8, 12, 24, 0.82);
+  padding: 14px;
+  overflow-y: auto;
+  background: rgba(8, 12, 24, 0.84);
 }
 
 .rhythm-overlay[hidden] {
@@ -119,9 +299,9 @@
 .rhythm-kartu {
   width: min(100%, 320px);
   display: grid;
-  gap: 12px;
+  gap: 11px;
   padding: 18px 16px;
-  border: 1px solid #2c3d63;
+  border: 1px solid #2b3a42;
   border-radius: 16px;
   background: #121a30;
   text-align: center;
@@ -129,28 +309,28 @@
 
 .rhythm-judul {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   color: #ffffff;
 }
 
 .rhythm-skor-akhir {
   margin: 0;
-  font-size: 2rem;
+  font-size: 1.95rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  color: #3cf2de;
+  color: #39c5bb;
 }
 
 .rhythm-teks,
 .rhythm-rincian {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   line-height: 1.4;
   color: #c9d9ee;
 }
 
 .rhythm-rincian {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   color: #9cb4d4;
 }
 
@@ -170,9 +350,9 @@
 .rhythm-btn {
   width: 100%;
   padding: 10px 14px;
-  border: 1px solid #394d78;
+  border: 1px solid #354a66;
   border-radius: 12px;
-  background: #1b2745;
+  background: #18233d;
   color: #eef6ff;
   font: inherit;
   font-weight: 600;
@@ -180,9 +360,10 @@
 }
 
 .rhythm-btn-utama {
-  border-color: #2ee6d6;
-  background: #2ee6d6;
+  border-color: #39c5bb;
+  background: #39c5bb;
   color: #0b1020;
+  font-weight: 700;
 }
 
 .rhythm-dev-baris {
@@ -199,79 +380,221 @@
 }
 
 .rhythm-chip {
-  min-inline-size: 38px;
-  min-block-size: 36px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
   padding: 4px 10px;
-  border: 1px solid #33456b;
+  border: 1px solid #334763;
   border-radius: 8px;
-  background: #18233d;
+  background: #17223a;
   color: #d6e4f5;
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   cursor: pointer;
 }
 
 .rhythm-chip.aktif {
-  border-color: #ff5ca8;
+  border-color: #ff8fb8;
   background: #3a1d3b;
   color: #ffffff;
 }
 
-.rhythm-pads {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  padding: 8px 8px max(10px, env(safe-area-inset-bottom));
-  background: #0f1527;
-  border-top: 1px solid #243252;
-  touch-action: none;
+/* Dialog Pengaturan & Kalibrasi */
+.laci-pengaturan {
+  width: min(94vw, 372px);
+  max-height: 86dvh;
+  padding: 0;
+  border: 1px solid #2b3a42;
+  border-radius: 18px;
+  background: #10172b;
+  color: #eef6ff;
+  overflow: hidden;
 }
 
-.rhythm-pad {
-  min-block-size: 62px;
-  border: 1px solid #2e4066;
-  border-radius: 12px;
-  background: #17213b;
+.laci-pengaturan[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.pengaturan-kepala,
+.pengaturan-kaki {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #141e36;
+  border-bottom: 1px solid #24324c;
+}
+
+.pengaturan-kaki {
+  border-bottom: 0;
+  border-top: 1px solid #24324c;
+}
+
+.pengaturan-kepala h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.pengaturan-tutup {
+  padding: 0 12px;
+  border: 1px solid #35476e;
+  border-radius: 10px;
+  background: #1b2844;
   color: #eef6ff;
   font: inherit;
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: 0.84rem;
   cursor: pointer;
-  touch-action: none;
 }
 
-.rhythm-pad[data-lane="0"],
-.rhythm-pad[data-lane="3"] {
-  border-color: #236c70;
+.pengaturan-badan {
+  padding: 14px;
+  overflow-y: auto;
+  display: grid;
+  gap: 14px;
 }
 
-.rhythm-pad[data-lane="1"],
-.rhythm-pad[data-lane="2"] {
-  border-color: #702d56;
+.pengaturan-preview {
+  position: relative;
+  height: 76px;
+  border-radius: 12px;
+  background: linear-gradient(#0e1528, #161d34);
+  border: 1px solid #2b3a42;
+  overflow: hidden;
 }
 
-.rhythm-pad.aktif {
-  background: #2ee6d6;
-  color: #0b1020;
+.pengaturan-preview-garis {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 68%;
+  height: 2px;
+  background: #39c5bb;
 }
 
-.rhythm-pad[data-lane="1"].aktif,
-.rhythm-pad[data-lane="2"].aktif {
-  background: #ff5ca8;
-  color: #0b1020;
+.pengaturan-preview-note {
+  position: absolute;
+  left: 34%;
+  width: 32%;
+  height: 12px;
+  border-radius: 6px;
+  background: #ff8fb8;
+}
+
+.pengaturan-grup {
+  display: grid;
+  gap: 7px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(148, 178, 206, 0.12);
+}
+
+.pengaturan-label {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #e6f2ff;
+}
+
+.pengaturan-ket {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: #9bb1ce;
+}
+
+.pengaturan-slider {
+  width: 100%;
+  min-block-size: 32px;
+  accent-color: #39c5bb;
+}
+
+.pengaturan-baris {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pengaturan-cek {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.pengaturan-cek input {
+  width: 18px;
+  height: 18px;
+  accent-color: #39c5bb;
+}
+
+.pengaturan-kalibrasi {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(14, 21, 40, 0.72);
+  border: 1px solid #24344e;
+}
+
+.kalibrasi-denyut {
+  width: 16px;
+  height: 16px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: #2b3a42;
+}
+
+.kalibrasi-denyut.aktif {
+  background: #39c5bb;
+  box-shadow: 0 0 12px #39c5bb;
+}
+
+/* Landscape mobile: kompak & lebar sampai 640px hanya pada mode rhythm */
+@media (orientation: landscape) and (max-height: 520px) {
+  .rhythm-hud {
+    padding: 4px 10px;
+  }
+
+  .rhythm-combo-besar {
+    top: 6%;
+  }
+
+  .rhythm-combo-angka {
+    font-size: 1.65rem;
+  }
+
+  .rhythm-feedback {
+    top: 24%;
+  }
+
+  .rhythm-bawah {
+    bottom: 4px;
+  }
+
+  .rhythm-pad {
+    padding-bottom: 6px;
+    font-size: 0.82rem;
+  }
 }
 
 @media (max-width: 360px) {
   .rhythm-hud {
-    padding: 8px;
+    padding: 6px 8px;
+  }
+
+  .rhythm-judul-lagu {
+    font-size: 0.78rem;
   }
 
   .rhythm-skor {
-    font-size: 0.95rem;
+    font-size: 0.9rem;
   }
+}
 
-  .rhythm-pad {
-    min-block-size: 54px;
-    font-size: 0.92rem;
+@media (prefers-reduced-motion: reduce) {
+  .rhythm-feedback {
+    transition: none;
   }
 }

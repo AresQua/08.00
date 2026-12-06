@@ -80,8 +80,8 @@ Centang `[x]` setelah selesai dan teruji. Jangan loncat milestone.
 - [x] Permanent pure-Node regression suite `tools/cek-rhythm-core.js` dan verifikasi kedua checker lama (`cek-data.js`, `cek-chart-draft.js`).
 
 ## M18 — Rhythm UI & Game Feel (V1.1.1)
-- [ ] Handheld receptor alignment, responsive layout (7 viewport × 3 posisi receptor), preview settings, settings persistence (`js/penyimpanan.js`), dan keyboard remap.
-- [ ] Visual note/receptor/combo/judgment/hasil, song progress, audio volume, optional effect controls, dan aksesibilitas.
+- [x] Handheld receptor alignment, responsive layout (7 viewport × 3 posisi receptor), preview settings, settings persistence (`js/penyimpanan.js`), dan keyboard remap.
+- [x] Visual note/receptor/combo/judgment/hasil, song progress, audio volume, optional effect controls, dan aksesibilitas.
 
 ## M19 — Musical Chart Refinement (V1.1.1)
 - [ ] Backup chart original, chart revisions, analysis section/onset/offset, editor/preview tooling jika layak.
@@ -92,5 +92,5 @@ Centang `[x]` setelah selesai dan teruji. Jangan loncat milestone.
 - [ ] Soundcheck scene singkat pada *Before Everyone*; reaksi score/stage/last result; optional packing interaction terpisah setelah review.
 
 ## M21 — Quality Assurance & Release Candidate (V1.1.1)
-- [ ] All regression suites, desktop/mobile real device jika tersedia, `file://` + HTTPS, performance logs (p50/p95 + jank), manual chart test, release checklist.
+- [ ] All regression suites (termasuk uji stale DOM audio event ketika generasi playback baru sudah aktif), desktop/mobile real device jika tersedia (audio browser nyata, kenyamanan handheld dua ibu jari, evaluasi rentang preset receptor ±12 px), `file://` + HTTPS, performance logs (p50/p95 + jank), manual chart test, release checklist.
 - [ ] Verify soundtrack rights owner, review unresolved notes, update docs/version hanya dengan approval pemilik; jangan push.

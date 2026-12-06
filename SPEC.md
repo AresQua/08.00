@@ -177,20 +177,23 @@ data/
 tools/
   cek-data.js                        (pemeriksa data game: node tools/cek-data.js)
   cek-chart-draft.js                 (pemeriksa struktur chart & hash audio: node tools/cek-chart-draft.js)
+  cek-rhythm-core.js                 (regression suite M17 rhythm core: node tools/cek-rhythm-core.js)
+  cek-rhythm-ui.js                   (regression suite M18 UI, geometri, settings: node tools/cek-rhythm-ui.js)
 js/
   rng.js  kondisi.js  prolog.js  engine.js  ending.js
   rhythm-engine.js  rhythm-renderer.js  rhythm-adapter.js
-  penyimpanan.js  ui-inti.js  app.js  simulasi.js
+  penyimpanan.js  ui-pengaturan.js  ui-inti.js  app.js  simulasi.js
 js/skin/
   skin-rumah.js  skin-perjalanan.js  skin-gerbang.js  skin-rhythm.js  skin-prolog.js
 css/
   gaya-dasar.css  gaya-hud.css  skin-rumah.css  skin-perjalanan.css  skin-gerbang.css  skin-rhythm.css  skin-prolog.css
 ```
-Urutan `<script>` di `index.html` (M14): `data/*` (termasuk `data/rhythm-charts.js`) lalu `rng`, `kondisi`, `prolog`, `engine`, `ending`, `rhythm-engine`, `rhythm-renderer`, `rhythm-adapter`, `simulasi`, `penyimpanan`, `ui-inti`, `skin/*` (`skin-rumah`, `skin-perjalanan`, `skin-gerbang`, `skin-rhythm`, `skin-prolog`), `app`.
+Urutan `<script>` di `index.html` (M18): `data/*` (termasuk `data/rhythm-charts.js`) lalu `rng`, `kondisi`, `prolog`, `engine`, `ending`, `rhythm-engine`, `rhythm-renderer`, `rhythm-adapter`, `simulasi`, `penyimpanan`, `ui-pengaturan`, `ui-inti`, `skin/*` (`skin-rumah`, `skin-perjalanan`, `skin-gerbang`, `skin-rhythm`, `skin-prolog`), `app`.
 
 ## 10. Penyimpanan
 `js/penyimpanan.js` menyimpan: ending yang sudah ditemukan (untuk layar "Koleksi Ending") dan seed terakhir. Tidak menyimpan progres di tengah permainan (game pendek).
 Pada **M15**, penyimpanan diperluas secara kompatibel ke belakang untuk mencatat status pembukaan **Encore Mode** (terbuka setelah clear `Extreme` `>= 50%` pada prolog). Secret ending yang belum ditemukan tidak membocorkan judul atau syarat di Koleksi Ending. Encore Mode bebas memilih chart tersedia tanpa memengaruhi cerita, seed, atau koleksi ending.
+Pada **M18**, penyimpanan diperluas secara kompatibel ke belakang dengan blok `preferensi` berversi (`preferensiVersi: 1`, divalidasi & di-clamp terhadap `data/config.js`) untuk menyimpan pengaturan pemain rhythm: `approachMs` (default `1100`, rentang `500..1800`, preset cepat `550`), `posisiReceptor` (`atas`/`standar`/`bawah`), `offsetMs` (`-200..+200`), `volumeMusik` (`0..1`), `volumeHit` (`0..1`, default `0`), `efekVisual` (`off`/`low`/`full`), `tampilkanEarlyLate`, `getaran` (opsional), `lebarDesktop` (`390`/`520`), dan `tombolLane` (4 kode tombol fisik unik). Jika penyimpanan ditolak, preferensi tetap berfungsi di memori sesi.
 
 ## 11. Di luar cakupan (sengaja)
 Animasi karakter, Live2D, MV, multiplayer, cloud save, konten konser penuh, alarm manual, drag/drop, eksplorasi kamar penuh, WebGL/WebGPU/WASM, pembelian dalam game. (Audio lokal untuk prolog rhythm game termasuk cakupan V1.1.)
@@ -200,7 +203,7 @@ Animasi karakter, Live2D, MV, multiplayer, cloud save, konten konser penuh, alar
 ### 12.1 Pembukaan & Hidden Skip
 - Menu utama **Mulai** membuka layar malam `22:30` dengan tombol **Play** dominan. Tidak ada tombol Skip di awal.
 - Setelah `15` detik waktu nyata layar aktif terlihat tanpa menekan Play, muncul tautan kecil **"Tidur saja..."** di samping/bawah tanpa notifikasi, suara, countdown, label secret, atau perubahan fokus otomatis.
-- Hanya waktu layar terlihat yang dihitung: timer berhenti saat tab tersembunyi (`visibilitychange`), dibersihkan saat keluar, dan tidak terpicu ganda. Menunggu tidak memajukan jam cerita.
+- Hanya waktu layar terlihat yang dihitung: timer berhenti saat tab tersembunyi (`visibilitychange`) atau saat overlay **Pengaturan / Kalibrasi** (`GAME.PengaturanUI`) terbuka, dibersihkan saat keluar, dan tidak terpicu ganda. Menunggu tidak memajukan jam cerita.
 - Menekan Play membatalkan jalur skip secara permanen dalam sesi tersebut. Memilih tidur hanya sah sebelum percobaan pertama, membuka jalur rahasia *Before the Sunrise* (`05:30`, alarm aktif).
 
 ### 12.2 Sumber Kebenaran & Validasi Sesi
@@ -285,12 +288,15 @@ Animasi karakter, Live2D, MV, multiplayer, cloud save, konten konser penuh, alar
   - Kalibrasi offset audio/input terpisah dari timestamp chart; konvensi tanda terdokumentasi (`waktuEfektifMs = songTimeMs + offsetMs`, default `offsetDefaultMs = 0`, nilai positif memajukan waktu pembacaan terhadap clock audio).
   - Input pointer dengan `pointerId` independen, dedup transisi `0 → 1` per lane (mencegah ghost ganda multi-device saat lane masih ditahan), tangani `pointercancel`, multitouch, keyboard repeat, dan `blur`; batasi `touch-action` hanya pada area bermain (tanpa menonaktifkan zoom global).
 - **Renderer Canvas 2D** (`js/rhythm-renderer.js`):
-  - Satu `<canvas>` 2D untuk playfield (lane, note, garis judgment, efek hit); hanya menerima snapshot state dan waktu audio, termasuk waktu visual negatif selama pre-roll countdown `3-2-1` (`1000 ms`/angka) agar note pertama masuk mulus tanpa teleport.
-  - `requestAnimationFrame` hanya untuk render; posisi note dihitung dari `(timeMs - songTimeMs)` agar independen terhadap FPS dan tahan frame gap.
+  - Satu `<canvas>` 2D untuk playfield (lane, note rounded turquoise `#39C5BB` / pink `#FF8FB8` dengan highlight atas, konektor chord horizontal, garis judgment, efek hit berbasis fixed-size object pool tanpa `shadowBlur`); hanya menerima snapshot state dan waktu audio, termasuk waktu visual negatif selama pre-roll countdown `3-2-1` (`1000 ms`/angka) agar note pertama masuk mulus tanpa teleport.
+  - Geometri playfield dan posisi receptor terpadu dihitung oleh fungsi murni bersama `hitungGeometriPlayfield(lebar, tinggi, posisiReceptor)` (preset `atas -12 px`, `standar 0 px`, `bawah +12 px` terpusat di `data/config.js` dan dapat diperluas pasca playtest fisik) agar target sentuh DOM dan garis judgment Canvas 2D selalu sejajar (`<= 1 CSS px`).
+  - `requestAnimationFrame` hanya untuk render; posisi note dihitung dari `(timeMs - songTimeMs)` dengan `approachMs` visual yang dapat diatur pemain (`500..1800 ms`, default `1100 ms`) tanpa mengubah timing chart atau window judgment, agar independen terhadap FPS dan tahan frame gap.
   - Ukuran CSS mengikuti container; backing buffer mengikuti `devicePixelRatio` (dibatasi `config.rhythm.dprMaks = 2`), transform koordinat konsisten saat resize/orientasi tanpa mengubah ukuran CSS.
-  - Render hanya note dalam jendela terlihat + margin memakai indeks rentang pada chart terurut; satu RAF aktif per sesi; cache geometri/warna; mode `prefers-reduced-motion` hanya mengurangi efek kosmetik.
-- **DOM HUD & Lifecycle** (`js/skin/skin-rhythm.js`, `js/skin/skin-prolog.js`):
-  - Skor, combo, live accuracy (`"—"` saat awal), tombol pause, dan kontrol aksesibel berada di HTML DOM/CSS dan hanya diperbarui saat nilainya berubah (bukan setiap frame).
+  - Render hanya note dalam jendela terlihat + margin memakai indeks rentang pada chart terurut; satu RAF aktif per sesi; cache geometri/warna; mode `prefers-reduced-motion` dan pengaturan `efekVisual` (`off`/`low`/`full`) hanya mengurangi efek kosmetik.
+- **DOM HUD, Pengaturan & Lifecycle** (`js/skin/skin-rhythm.js`, `js/skin/skin-prolog.js`, `js/ui-pengaturan.js`):
+  - Header menampilkan identitas soundtrack (`"One More Night"`), stage, tombol `Atur`/`Jeda`, dan progress bar lagu (`3 px`). Skor, combo non-blocking, judgment fade (`~450 ms`) + Early/Late opsional, live accuracy (`"—"` saat awal), dan kontrol aksesibel berada di HTML DOM/CSS dan hanya diperbarui saat nilainya berubah (bukan setiap frame).
+  - Dialog **Pengaturan & Kalibrasi** (`GAME.PengaturanUI`) dapat diakses tanpa syarat unlock Encore dari Menu Utama, layar Ready/Pause Rhythm, dan Encore Mode; menyediakan preview scroll speed & posisi receptor non-ranked serta wizard kalibrasi offset median (`4` pemanasan + `12` tap) yang tidak mengonsumsi attempt, tidak memengaruhi cerita, skor ranked, maupun unlock Encore.
+  - Mode rhythm mendukung safe area, layar sempit, dan landscape (`<= 640 px`) serta lebar desktop opsional (`390 px`/`520 px`) tanpa mengubah bingkai cerita `390×844`; perubahan orientasi saat bermain memicu jeda otomatis.
   - Saat audio tidak maju (`paused`/`buffering`), chart tidak maju dan input/ghost dibekukan. Pause otomatis saat tab tersembunyi atau fokus hilang; resume dari posisi audio benar dengan countdown. Hasil dikomit tepat satu kali; tombol anti-double-action.
   - Recovery teknis gratis hanya terbuka pada error teknis nyata (Canvas 2D gagal / media error / play reject / buffering timeout), bukan dari menu Pause biasa.
   - Bersihkan seluruh RAF, listener keyboard/pointer, audio, dan timer pada setiap exit, restart, maupun Encore Mode.
